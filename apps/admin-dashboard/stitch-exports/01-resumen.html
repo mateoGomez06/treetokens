@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+
+<html lang="es"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><title>Treetokens Light Studio</title><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Inter:wght@100..900&family=Public+Sans:wght@100..900&display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{"colors":{"inverse-primary":"#95d4ac","on-tertiary-container":"#f29fa1","tertiary-fixed-dim":"#ffb3b4","secondary-fixed-dim":"#b3cdb9","surface-bright":"#f9f9fb","error-container":"#ffdad6","primary-fixed":"#b0f1c7","background":"#f9f9fb","surface-container":"#eeeef0","secondary-container":"#cce6d2","on-secondary-fixed":"#092013","surface-variant":"#e2e2e4","on-secondary-container":"#516858","surface-container-high":"#e8e8ea","surface-container-lowest":"#ffffff","inverse-surface":"#2f3132","on-surface":"#1a1c1d","surface-container-low":"#f3f3f5","on-primary-container":"#84c39b","tertiary-fixed":"#ffdad9","on-tertiary":"#ffffff","on-primary-fixed":"#002111","on-error":"#ffffff","primary-fixed-dim":"#95d4ac","on-secondary":"#ffffff","on-primary-fixed-variant":"#0f5132","primary":"#003820","on-tertiary-fixed-variant":"#713437","on-secondary-fixed-variant":"#354c3d","secondary":"#4c6454","on-background":"#1a1c1d","on-error-container":"#93000a","surface":"#f9f9fb","secondary-fixed":"#cfe9d5","on-surface-variant":"#404942","primary-container":"#0f5132","tertiary-container":"#713437","on-primary":"#ffffff","tertiary":"#551e22","surface-container-highest":"#e2e2e4","inverse-on-surface":"#f0f0f2","on-tertiary-fixed":"#3a090f","outline":"#707971","surface-tint":"#2d6a48","surface-dim":"#d9dadc","error":"#ba1a1a","outline-variant":"#c0c9c0"},"borderRadius":{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},"spacing":{},"fontFamily":{"headline":["Geist"],"display":["Geist"],"body":["Inter"],"label":["Public Sans"]},"fontSize":{}}}};</script></head><body class="bg-surface font-body text-on-surface antialiased"><aside class="fixed left-0 top-0 h-full w-[180px] bg-surface z-50 flex flex-col justify-between pt-4 pb-5 px-3"><div class="flex flex-col gap-5"><div class="flex items-center gap-2 px-2 h-8"><div class="w-7 h-7 rounded-lg bg-primary-container flex items-center justify-center shrink-0"><svg class="w-4 h-4 text-on-primary" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" viewbox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"></path><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"></path></svg></div><span class="font-headline font-semibold text-sm tracking-tight text-on-surface">Treetokens</span><span class="px-1.5 py-0.5 text-[10px] font-semibold rounded-full bg-surface-container text-on-surface-variant">STA</span></div><nav class="flex flex-col gap-1" data-active-classes="bg-surface-container-lowest text-on-surface font-semibold shadow-[0_1px_4px_rgba(15,23,42,0.08)]"><a aria-current="page" class="flex items-center gap-2.5 px-3 py-2 rounded-xl transition-all bg-surface-container-lowest text-on-surface font-semibold shadow-[0_1px_4px_rgba(15,23,42,0.08)]" data-path="resumen" href="#"><span class="material-symbols-outlined text-[18px]">dashboard</span><span>Resumen</span></a><a class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="comercios" href="#"><span class="material-symbols-outlined text-[18px]">storefront</span><span>Comercios</span></a><a class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="compensaciones" href="#"><span class="material-symbols-outlined text-[18px]">park</span><span>Compensaciones</span></a><a class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="facturación" href="#"><span class="material-symbols-outlined text-[18px]">receipt_long</span><span>Facturación</span></a><a class="flex items-center justify-between px-3 py-2 rounded-xl text-[13px] text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="contingencia" href="#"><span class="flex items-center gap-2.5"><span class="material-symbols-outlined text-[18px]">warning</span><span>Contingencia</span></span><span class="px-1.5 py-0.5 text-[10px] font-semibold rounded-full bg-tertiary-fixed text-on-tertiary-fixed-variant">2</span></a><a class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="ajustes" href="#"><span class="material-symbols-outlined text-[18px]">settings</span><span>Ajustes</span></a></nav></div><div class="px-2.5 py-2.5 rounded-xl bg-surface-container-lowest shadow-[0_1px_4px_rgba(15,23,42,0.04)]"><p class="text-[11px] font-medium text-on-surface truncate">María Gómez</p><p class="text-[10px] text-on-surface-variant truncate">Admin STA</p></div></aside><div class="pl-[180px]"><header class="fixed top-0 left-[180px] right-0 h-16 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40"><div class="h-16 w-full px-6 flex items-center justify-between gap-4 whitespace-nowrap"><div class="flex items-center gap-2 w-[320px] h-9 px-3.5 rounded-full bg-surface-container-lowest shadow-[0_1px_3px_rgba(15,23,42,0.04)]"><span class="material-symbols-outlined text-[16px] text-on-surface-variant">search</span><span class="text-xs text-on-surface-variant flex-1 truncate">Buscar orden, comercio o certificado...</span><kbd class="px-1.5 py-0.5 text-[10px] font-mono rounded bg-surface-container text-on-surface-variant">⌘ K</kbd></div><div class="flex items-center gap-2.5"><div class="flex items-center p-0.5 rounded-full bg-surface-container-high"><button class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-lowest text-on-surface text-xs font-medium shadow-[0_1px_2px_rgba(15,23,42,0.06)]" type="button"><span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span><span>Producción</span></button><button class="px-2.5 py-1 rounded-full text-xs font-medium text-on-surface-variant hover:text-on-surface" type="button">Sandbox</button></div><button class="flex items-center gap-1 px-3 py-1.5 rounded-full bg-surface-container-lowest text-on-surface text-xs font-medium shadow-[0_1px_3px_rgba(15,23,42,0.04)]" type="button"><span>Dic 2026</span><span class="material-symbols-outlined text-[14px] text-on-surface-variant">expand_more</span></button><button class="flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-inverse-surface text-inverse-on-surface text-xs font-medium hover:opacity-90 transition-opacity" type="button"><span>+ Nuevo comercio</span></button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="relative pt-16 bg-surface w-full px-6"><div class="flex flex-col w-full">
+<div class="w-full max-w-[1060px] mx-auto flex flex-col gap-4 pb-8">
+<!-- GREETING ROW -->
+<div class="flex items-center justify-between gap-4 pt-2">
+<div class="flex items-center gap-3 min-w-0">
+<h1 class="font-headline text-2xl font-semibold tracking-[-0.03em] text-on-surface whitespace-nowrap">
+          Buenos días, María
+        </h1>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant text-xs font-medium whitespace-nowrap">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>
+          Producción
+        </span>
+<span class="text-xs text-on-surface-variant truncate">
+          142,8 tCO2e certificadas este mes · 18 comercios aliados
+        </span>
+</div>
+</div>
+<!-- ROW 1: LIGHT MODE SCULPTURAL BENTO HERO -->
+<div class="grid grid-cols-12 gap-4 items-stretch">
+<!-- LEFT 7 COLUMNS: PURE WHITE HERO BALANCE CARD -->
+<div class="col-span-7 bg-surface-container-lowest rounded-[20px] p-5 shadow-[0_1px_3px_rgba(15,23,42,0.03),0_8px_24px_rgba(15,23,42,0.03)] relative overflow-hidden flex flex-col justify-between">
+<div class="absolute -top-12 -right-12 w-56 h-56 rounded-full bg-primary/5 blur-2xl pointer-events-none"></div>
+<div class="relative z-10 flex items-center justify-between gap-2">
+<div class="flex items-center gap-2">
+<span class="text-xs font-medium text-on-surface-variant">Saldo por cobrar · Deuda rodante</span>
+<span class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-primary-fixed/70 text-on-primary-fixed-variant text-[11px] font-semibold">
+              ↗ +18,4%
+            </span>
+</div>
+<div class="inline-flex items-center p-0.5 rounded-full bg-surface-container-low" id="hero-metric-switch">
+<button class="metric-btn px-2.5 py-1 rounded-full text-[11px] font-medium text-on-surface-variant hover:text-on-surface transition-all" data-metric="bonos" type="button">
+              Bonos
+            </button>
+<button class="metric-btn px-2.5 py-1 rounded-full text-[11px] font-medium text-on-surface-variant hover:text-on-surface transition-all" data-metric="co2" type="button">
+              CO2
+            </button>
+<button class="metric-btn px-2.5 py-1 rounded-full text-[11px] font-semibold bg-surface-container-lowest text-on-surface shadow-[0_1px_2px_rgba(15,23,42,0.06)] transition-all" data-metric="cop" type="button">
+              COP
+            </button>
+</div>
+</div>
+<div class="relative z-10 mt-3">
+<div class="flex items-baseline gap-1.5">
+<span class="font-headline text-[32px] leading-none font-bold tracking-[-0.03em] text-on-surface tabular-nums" id="hero-figure">
+              $7.540.000
+            </span>
+<span class="text-xs font-semibold text-on-surface-variant" id="hero-unit">COP</span>
+</div>
+<p class="text-xs text-on-surface-variant mt-1.5" id="hero-caption">
+            14.280 bonos de carbono emitidos · 18 comercios activos
+          </p>
+</div>
+<!-- SMOOTH BEZIER SPLINE AREA CHART -->
+<div class="relative z-10 mt-4 pt-2">
+<div class="relative h-[132px] w-full">
+<svg class="w-full h-full overflow-visible" preserveaspectratio="none" viewbox="0 0 540 120">
+<defs>
+<lineargradient id="emeraldArea" x1="0" x2="0" y1="0" y2="1">
+<stop offset="0%" stop-color="currentColor" stop-opacity="0.16"></stop>
+<stop offset="100%" stop-color="currentColor" stop-opacity="0.0"></stop>
+</lineargradient>
+</defs>
+<g class="text-primary-container">
+<path d="M 0 98 C 45 94, 72 82, 110 85 C 148 88, 178 66, 220 62 C 262 58, 286 42, 324 38 C 362 34, 405 46, 448 28 C 482 14, 512 18, 540 12 L 540 120 L 0 120 Z" fill="url(#emeraldArea)"></path>
+<path d="M 0 98 C 45 94, 72 82, 110 85 C 148 88, 178 66, 220 62 C 262 58, 286 42, 324 38 C 362 34, 405 46, 448 28 C 482 14, 512 18, 540 12" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.2"></path>
+<line stroke="currentColor" stroke-dasharray="3 3" stroke-opacity="0.25" stroke-width="1" x1="324" x2="324" y1="38" y2="115"></line>
+<circle class="fill-surface-container-lowest stroke-primary-container" cx="324" cy="38" r="4.5" stroke-width="2.2"></circle>
+</g>
+</svg>
+<!-- FLOATING TOOLTIP PILL ON 18 DIC -->
+<div class="absolute top-1 left-[58%] -translate-x-1/2 px-2.5 py-1 rounded-full bg-inverse-surface text-inverse-on-surface text-[11px] font-medium shadow-md whitespace-nowrap flex items-center gap-1.5">
+<span class="font-semibold">18 Dic</span>
+<span class="opacity-60">·</span>
+<span class="tabular-nums">640 bonos</span>
+<span class="opacity-60">·</span>
+<span class="font-mono tabular-nums">$342.000 COP</span>
+</div>
+</div>
+<div class="flex items-center justify-between text-[11px] text-on-surface-variant mt-1 px-0.5">
+<span>01 Dic</span>
+<span>08 Dic</span>
+<span>15 Dic</span>
+<span class="font-semibold text-on-surface">18 Dic</span>
+<span>24 Dic</span>
+<span>31 Dic</span>
+</div>
+</div>
+</div>
+<!-- RIGHT 5 COLUMNS: STACKED 2 COMPACT LIGHT BENTO CARDS -->
+<div class="col-span-5 flex flex-col gap-4">
+<!-- TOP CARD: SOFT BOTANICAL MINT -->
+<div class="bg-secondary-container/75 rounded-[20px] p-5 flex flex-col justify-between">
+<div class="flex items-center justify-between gap-2">
+<span class="text-xs font-medium text-on-secondary-fixed-variant">Impacto Ambiental Certificado</span>
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-surface-container-lowest text-on-secondary-fixed text-[11px] font-semibold shadow-[0_1px_2px_rgba(15,23,42,0.05)]">
+<span class="text-primary-container">✓</span>
+              ClimateTrade
+            </span>
+</div>
+<div class="my-3">
+<div class="font-headline text-[28px] leading-tight font-bold tracking-[-0.03em] text-on-secondary-fixed tabular-nums">
+              142,8 tCO2e
+            </div>
+<p class="text-xs text-on-secondary-fixed-variant mt-0.5">
+              142.800 kg de CO2 compensados
+            </p>
+</div>
+<div>
+<div class="w-full h-2 rounded-full bg-surface-container-lowest/70 overflow-hidden">
+<div class="h-full w-[71%] rounded-full bg-primary-container transition-all duration-500"></div>
+</div>
+<div class="flex items-center justify-between text-[11px] font-medium text-on-secondary-fixed-variant mt-1.5">
+<span>71% de meta mensual</span>
+<span class="tabular-nums">200 tCO2e</span>
+</div>
+</div>
+</div>
+<!-- BOTTOM CARD: PURE WHITE ACTION QUEUE -->
+<div class="bg-surface-container-lowest rounded-[20px] p-5 shadow-[0_1px_3px_rgba(15,23,42,0.03),0_8px_24px_rgba(15,23,42,0.03)] flex flex-col gap-3 flex-1 justify-between">
+<div class="flex items-center justify-between gap-2">
+<span class="text-xs font-semibold text-on-surface">Salud y Atención</span>
+<span class="inline-flex items-center gap-1.5 text-[11px] font-medium text-on-primary-fixed-variant">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>
+              99,8% · < 250 ms
+            </span>
+</div>
+<div class="flex flex-col gap-2">
+<!-- TILE 1 -->
+<div class="flex items-center justify-between gap-3 p-2.5 rounded-[12px] bg-surface-container-low">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-8 h-8 rounded-[10px] bg-tertiary-fixed text-on-tertiary-fixed-variant flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[18px]">warning</span>
+</div>
+<div class="min-w-0">
+<p class="text-xs font-semibold text-on-surface truncate">2 incidentes en DLQ</p>
+<p class="text-[11px] text-on-surface-variant truncate">Listos para reintentar</p>
+</div>
+</div>
+<button class="px-2.5 py-1 rounded-full bg-surface-container-lowest text-on-surface text-[11px] font-semibold shadow-[0_1px_2px_rgba(15,23,42,0.06)] hover:bg-surface-container transition-colors whitespace-nowrap shrink-0" type="button">
+                Revisar →
+              </button>
+</div>
+<!-- TILE 2 -->
+<div class="flex items-center justify-between gap-3 p-2.5 rounded-[12px] bg-surface-container-low hover:bg-surface-container transition-colors cursor-pointer">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-8 h-8 rounded-[10px] bg-surface-container-high text-on-surface-variant flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[18px]">event_upcoming</span>
+</div>
+<div class="min-w-0">
+<p class="text-xs font-semibold text-on-surface truncate">Próximo corte de facturación</p>
+<p class="text-[11px] text-on-surface-variant truncate">31 Dic · 18 cuentas estimadas</p>
+</div>
+</div>
+<span class="text-xs font-medium text-on-surface-variant pr-1 shrink-0">→</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- ROW 2: 4 MOBBIN-STYLE SQUIRCLE MERCHANT CARDS -->
+<div class="flex flex-col gap-2.5 pt-1">
+<div class="flex items-center justify-between">
+<h2 class="font-headline text-sm font-semibold text-on-surface tracking-[-0.01em]">
+          Comercios Destacados del Mes
+        </h2>
+<button class="text-xs font-medium text-on-surface-variant hover:text-on-surface transition-colors" type="button">
+          Ver todos →
+        </button>
+</div>
+<div class="grid grid-cols-4 gap-3.5">
+<!-- CARD 1 -->
+<div class="bg-surface-container-lowest rounded-[18px] p-4 shadow-[0_1px_3px_rgba(15,23,42,0.03),0_8px_24px_rgba(15,23,42,0.03)] flex flex-col gap-3">
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-9 h-9 rounded-[11px] bg-primary-container text-on-primary flex items-center justify-center font-headline text-xs font-bold shrink-0">
+                EM
+              </div>
+<span class="text-xs font-semibold text-on-surface truncate">EcoModa Colombia</span>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant text-[10px] font-semibold shrink-0">
+              Activa
+            </span>
+</div>
+<div class="h-px w-full bg-surface-container-low"></div>
+<div class="flex items-center justify-between text-xs">
+<span class="text-on-surface-variant tabular-nums">$500/u · 5.200</span>
+<span class="font-headline font-bold text-on-surface tabular-nums">$2.600.000</span>
+</div>
+</div>
+<!-- CARD 2 -->
+<div class="bg-surface-container-lowest rounded-[18px] p-4 shadow-[0_1px_3px_rgba(15,23,42,0.03),0_8px_24px_rgba(15,23,42,0.03)] flex flex-col gap-3">
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-9 h-9 rounded-[11px] bg-tertiary-fixed text-on-tertiary-fixed-variant flex items-center justify-center font-headline text-xs font-bold shrink-0">
+                CO
+              </div>
+<span class="text-xs font-semibold text-on-surface truncate">Café Origen S.A.S.</span>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant text-[10px] font-semibold shrink-0">
+              Activa
+            </span>
+</div>
+<div class="h-px w-full bg-surface-container-low"></div>
+<div class="flex items-center justify-between text-xs">
+<span class="text-on-surface-variant tabular-nums">$700/u · 3.100</span>
+<span class="font-headline font-bold text-on-surface tabular-nums">$2.170.000</span>
+</div>
+</div>
+<!-- CARD 3 -->
+<div class="bg-surface-container-lowest rounded-[18px] p-4 shadow-[0_1px_3px_rgba(15,23,42,0.03),0_8px_24px_rgba(15,23,42,0.03)] flex flex-col gap-3">
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-9 h-9 rounded-[11px] bg-secondary-container text-on-secondary-fixed flex items-center justify-center font-headline text-xs font-bold shrink-0">
+                TD
+              </div>
+<span class="text-xs font-semibold text-on-surface truncate">Tienda Demo S.A.S.</span>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant text-[10px] font-semibold shrink-0">
+              Activa
+            </span>
+</div>
+<div class="h-px w-full bg-surface-container-low"></div>
+<div class="flex items-center justify-between text-xs">
+<span class="text-on-surface-variant tabular-nums">$500/u · 1.840</span>
+<span class="font-headline font-bold text-on-surface tabular-nums">$920.000</span>
+</div>
+</div>
+<!-- CARD 4 -->
+<div class="bg-surface-container-lowest rounded-[18px] p-4 shadow-[0_1px_3px_rgba(15,23,42,0.03),0_8px_24px_rgba(15,23,42,0.03)] flex flex-col gap-3">
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-9 h-9 rounded-[11px] bg-surface-container-high text-on-surface-variant flex items-center justify-center font-headline text-xs font-bold shrink-0">
+                DA
+              </div>
+<span class="text-xs font-semibold text-on-surface truncate">Deportes Andinos</span>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-error-container text-on-error-container text-[10px] font-semibold shrink-0">
+              Suspendida
+            </span>
+</div>
+<div class="h-px w-full bg-surface-container-low"></div>
+<div class="flex items-center justify-between text-xs">
+<span class="text-on-surface-variant tabular-nums">$500/u · 0 bonos</span>
+<span class="font-headline font-semibold text-on-surface-variant tabular-nums">$450.000</span>
+</div>
+</div>
+</div>
+</div>
+<!-- ROW 3: FULL-WIDTH LIGHT STUDIO DATA TABLE -->
+<div class="bg-surface-container-lowest rounded-[20px] shadow-[0_1px_3px_rgba(15,23,42,0.03),0_8px_24px_rgba(15,23,42,0.03)] overflow-hidden">
+<!-- TOOLBAR -->
+<div class="px-5 py-3.5 flex items-center justify-between gap-4">
+<div class="flex items-center gap-2.5">
+<h2 class="font-headline text-sm font-semibold text-on-surface tracking-[-0.01em]">
+            Últimas Compensaciones
+          </h2>
+<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant text-[11px] font-medium">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container animate-pulse"></span>
+            En vivo
+          </span>
+</div>
+<div class="flex items-center gap-3">
+<div class="inline-flex items-center p-0.5 rounded-full bg-surface-container-low" id="table-filters">
+<button class="filter-btn px-2.5 py-1 rounded-full text-[11px] font-semibold bg-surface-container-lowest text-on-surface shadow-[0_1px_2px_rgba(15,23,42,0.06)] transition-all" data-filter="all" type="button">
+              Todas
+            </button>
+<button class="filter-btn px-2.5 py-1 rounded-full text-[11px] font-medium text-on-surface-variant hover:text-on-surface transition-all" data-filter="completado" type="button">
+              Completado
+            </button>
+<button class="filter-btn px-2.5 py-1 rounded-full text-[11px] font-medium text-on-surface-variant hover:text-on-surface transition-all" data-filter="procesando" type="button">
+              Procesando
+            </button>
+<button class="filter-btn px-2.5 py-1 rounded-full text-[11px] font-medium text-on-surface-variant hover:text-on-surface transition-all" data-filter="dlq" type="button">
+              DLQ
+            </button>
+</div>
+<button class="text-xs font-medium text-on-surface-variant hover:text-on-surface transition-colors whitespace-nowrap" type="button">
+            Ver historial →
+          </button>
+</div>
+</div>
+<!-- STRUCTURED TABLE -->
+<div class="w-full">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low text-[10px] font-semibold uppercase tracking-wider text-on-surface-variant">
+<th class="px-3 py-2.5 whitespace-nowrap">Fecha</th>
+<th class="px-3 py-2.5 whitespace-nowrap">Comercio</th>
+<th class="px-3 py-2.5 whitespace-nowrap"># Orden</th>
+<th class="px-3 py-2.5 whitespace-nowrap">Comprador</th>
+<th class="px-3 py-2.5 whitespace-nowrap">Bonos / CO2</th>
+<th class="px-3 py-2.5 text-right whitespace-nowrap">Cobro STA</th>
+<th class="px-3 py-2.5 whitespace-nowrap">Estado Bono</th>
+<th class="px-3 py-2.5 whitespace-nowrap">Correo</th>
+<th class="px-3 py-2.5 text-right whitespace-nowrap">Acción</th>
+</tr>
+</thead>
+<tbody class="text-xs" id="compensaciones-tbody">
+<!-- ROW 1 -->
+<tr class="hover:bg-surface-container-low/50 transition-colors" data-status="completado">
+<td class="px-3 py-2.5 text-on-surface-variant whitespace-nowrap">Hoy 08:42</td>
+<td class="px-3 py-2.5 font-medium text-on-surface whitespace-nowrap">EcoModa Colombia</td>
+<td class="px-3 py-2.5 whitespace-nowrap">
+<span class="px-2 py-0.5 rounded-md bg-surface-container-low font-mono text-[11px] text-on-surface">ORD-8842</span>
+</td>
+<td class="px-3 py-2.5">
+<div class="font-medium text-on-surface leading-tight">Juan Pérez</div>
+<div class="text-[11px] text-on-surface-variant leading-tight">juan@correo.com</div>
+</td>
+<td class="px-3 py-2.5 whitespace-nowrap">
+<div class="font-medium text-on-surface leading-tight">2 bonos</div>
+<div class="text-[11px] text-on-surface-variant leading-tight">20 kg</div>
+</td>
+<td class="px-3 py-2.5 text-right font-mono font-medium text-on-surface tabular-nums whitespace-nowrap">$1.000 COP</td>
+<td class="px-3 py-2.5 whitespace-nowrap">
+<span class="px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant text-[11px] font-semibold">Completado</span>
+</td>
+<td class="px-3 py-2.5 text-on-primary-fixed-variant font-medium whitespace-nowrap">✓ Enviado</td>
+<td class="px-3 py-2.5 text-right whitespace-nowrap">
+<button class="px-2.5 py-1 rounded-full bg-surface-container-low hover:bg-surface-container text-on-surface text-[11px] font-medium transition-colors" type="button">Ver PDF</button>
+</td>
+</tr>
+<!-- ROW 2 -->
+<tr class="bg-surface-container-low/25 hover:bg-surface-container-low/60 transition-colors" data-status="procesando">
+<td class="px-3 py-2.5 text-on-surface-variant whitespace-nowrap">Hoy 08:40</td>
+<td class="px-3 py-2.5 font-medium text-on-surface whitespace-nowrap">Café Origen S.A.S.</td>
+<td class="px-3 py-2.5 whitespace-nowrap">
+<span class="px-2 py-0.5 rounded-md bg-surface-container-low font-mono text-[11px] text-on-surface">ORD-3109</span>
+</td>
+<td class="px-3 py-2.5">
+<div class="font-medium text-on-surface leading-tight">Laura Díaz</div>
+<div class="text-[11px] text-on-surface-variant leading-tight">laura@mail.co</div>
+</td>
+<td class="px-3 py-2.5 whitespace-nowrap">
+<div class="font-medium text-on-surface leading-tight">1 bono</div>
+<div class="text-[11px] text-on-surface-variant leading-tight">10 kg</div>
+</td>
+<td class="px-3 py-2.5 text-right font-mono font-medium text-on-surface tabular-nums whitespace-nowrap">$700 COP</td>
+<td class="px-3 py-2.5 whitespace-nowrap">
+<span class="px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant text-[11px] font-semibold">Procesando</span>
+</td>
+<td class="px-3 py-2.5 text-on-surface-variant whitespace-nowrap">• Pendiente</td>
+<td class="px-3 py-2.5 text-right whitespace-nowrap">
+<button class="px-2.5 py-1 rounded-full bg-surface-container-low hover:bg-surface-container text-on-surface text-[11px] font-medium transition-colors" type="button">Detalle</button>
+</td>
+</tr>
+<!-- ROW 3 -->
+<tr class="hover:bg-surface-container-low/50 transition-colors" data-status="completado">
+<td class="px-3 py-2.5 text-on-surface-variant whitespace-nowrap">Hoy 08:38</td>
+<td class="px-3 py-2.5 font-medium text-on-surface whitespace-nowrap">Tienda Demo S.A.S.</td>
+<td class="px-3 py-2.5 whitespace-nowrap">
+<span class="px-2 py-0.5 rounded-md bg-surface-container-low font-mono text-[11px] text-on-surface">ORD-1042</span>
+</td>
+<td class="px-3 py-2.5">
+<div class="font-medium text-on-surface leading-tight">Ana Gómez</div>
+<div class="text-[11px] text-on-surface-variant leading-tight">ana@ejemplo.co</div>
+</td>
+<td class="px-3 py-2.5 whitespace-nowrap">
+<div class="font-medium text-on-surface leading-tight">1 bono</div>
+<div class="text-[11px] text-on-surface-variant leading-tight">10 kg</div>
+</td>
+<td class="px-3 py-2.5 text-right font-mono font-medium text-on-surface tabular-nums whitespace-nowrap">$500 COP</td>
+<td class="px-3 py-2.5 whitespace-nowrap">
+<span class="px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant text-[11px] font-semibold">Completado</span>
+</td>
+<td class="px-3 py-2.5 text-on-primary-fixed-variant font-medium whitespace-nowrap">✓ Enviado</td>
+<td class="px-3 py-2.5 text-right whitespace-nowrap">
+<button class="px-2.5 py-1 rounded-full bg-surface-container-low hover:bg-surface-container text-on-surface text-[11px] font-medium transition-colors" type="button">Ver PDF</button>
+</td>
+</tr>
+<!-- ROW 4 -->
+<tr class="bg-surface-container-low/25 hover:bg-surface-container-low/60 transition-colors" data-status="procesando">
+<td class="px-3 py-2.5 text-on-surface-variant whitespace-nowrap">Hoy 08:31</td>
+<td class="px-3 py-2.5 font-medium text-on-surface whitespace-nowrap">EcoModa Colombia</td>
+<td class="px-3 py-2.5 whitespace-nowrap">
+<span class="px-2 py-0.5 rounded-md bg-surface-container-low font-mono text-[11px] text-on-surface">ORD-8841</span>
+</td>
+<td class="px-3 py-2.5">
+<div class="font-medium text-on-surface leading-tight">Carlos Ruiz</div>
+<div class="text-[11px] text-on-surface-variant leading-tight">carlos@mail.com</div>
+</td>
+<td class="px-3 py-2.5 whitespace-nowrap">
+<div class="font-medium text-on-surface leading-tight">3 bonos</div>
+<div class="text-[11px] text-on-surface-variant leading-tight">30 kg</div>
+</td>
+<td class="px-3 py-2.5 text-right font-mono font-medium text-on-surface tabular-nums whitespace-nowrap">$1.500 COP</td>
+<td class="px-3 py-2.5 whitespace-nowrap">
+<span class="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-[11px] font-semibold">Pendiente</span>
+</td>
+<td class="px-3 py-2.5 text-on-surface-variant whitespace-nowrap">• Pendiente</td>
+<td class="px-3 py-2.5 text-right whitespace-nowrap">
+<button class="px-2.5 py-1 rounded-full bg-surface-container-low hover:bg-surface-container text-on-surface text-[11px] font-medium transition-colors" type="button">Detalle</button>
+</td>
+</tr>
+<!-- ROW 5 -->
+<tr class="hover:bg-surface-container-low/50 transition-colors" data-status="dlq">
+<td class="px-3 py-2.5 text-on-surface-variant whitespace-nowrap">Hoy 08:15</td>
+<td class="px-3 py-2.5 font-medium text-on-surface whitespace-nowrap">Café Origen S.A.S.</td>
+<td class="px-3 py-2.5 whitespace-nowrap">
+<span class="px-2 py-0.5 rounded-md bg-surface-container-low font-mono text-[11px] text-on-surface">ORD-3105</span>
+</td>
+<td class="px-3 py-2.5">
+<div class="font-medium text-on-surface leading-tight">Sofía Mora</div>
+<div class="text-[11px] text-on-surface-variant leading-tight">sofia@mail.co</div>
+</td>
+<td class="px-3 py-2.5 whitespace-nowrap">
+<div class="font-medium text-on-surface leading-tight">1 bono</div>
+<div class="text-[11px] text-on-surface-variant leading-tight">10 kg</div>
+</td>
+<td class="px-3 py-2.5 text-right font-mono font-medium text-on-surface tabular-nums whitespace-nowrap">$700 COP</td>
+<td class="px-3 py-2.5 whitespace-nowrap">
+<span class="px-2 py-0.5 rounded-full bg-error-container text-on-error-container text-[11px] font-semibold">Fallido (DLQ)</span>
+</td>
+<td class="px-3 py-2.5 text-error font-medium whitespace-nowrap">✕ Fallido</td>
+<td class="px-3 py-2.5 text-right whitespace-nowrap">
+<button class="px-2.5 py-1 rounded-full bg-tertiary-fixed hover:opacity-90 text-on-tertiary-fixed-variant text-[11px] font-semibold transition-opacity" type="button">Revisar</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<script>
+    (function () {
+      const metricData = {
+        cop: {
+          figure: "$7.540.000",
+          unit: "COP",
+          caption: "14.280 bonos de carbono emitidos · 18 comercios activos"
+        },
+        bonos: {
+          figure: "14.280",
+          unit: "Bonos",
+          caption: "$7.540.000 COP por cobrar · 18 comercios activos"
+        },
+        co2: {
+          figure: "142,8",
+          unit: "tCO2e",
+          caption: "142.800 kg de CO2 compensados · 18 comercios activos"
+        }
+      };
+
+      const metricButtons = document.querySelectorAll("#hero-metric-switch .metric-btn");
+      const heroFigure = document.getElementById("hero-figure");
+      const heroUnit = document.getElementById("hero-unit");
+      const heroCaption = document.getElementById("hero-caption");
+
+      metricButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const key = btn.getAttribute("data-metric");
+          const data = metricData[key];
+          if (!data) return;
+
+          heroFigure.textContent = data.figure;
+          heroUnit.textContent = data.unit;
+          heroCaption.textContent = data.caption;
+
+          metricButtons.forEach((b) => {
+            b.classList.remove("bg-surface-container-lowest", "text-on-surface", "font-semibold", "shadow-[0_1px_2px_rgba(15,23,42,0.06)]");
+            b.classList.add("text-on-surface-variant", "font-medium");
+          });
+          btn.classList.remove("text-on-surface-variant", "font-medium");
+          btn.classList.add("bg-surface-container-lowest", "text-on-surface", "font-semibold", "shadow-[0_1px_2px_rgba(15,23,42,0.06)]");
+        });
+      });
+
+      const filterButtons = document.querySelectorAll("#table-filters .filter-btn");
+      const rows = document.querySelectorAll("#compensaciones-tbody tr");
+
+      filterButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const filter = btn.getAttribute("data-filter");
+
+          filterButtons.forEach((b) => {
+            b.classList.remove("bg-surface-container-lowest", "text-on-surface", "font-semibold", "shadow-[0_1px_2px_rgba(15,23,42,0.06)]");
+            b.classList.add("text-on-surface-variant", "font-medium");
+          });
+          btn.classList.remove("text-on-surface-variant", "font-medium");
+          btn.classList.add("bg-surface-container-lowest", "text-on-surface", "font-semibold", "shadow-[0_1px_2px_rgba(15,23,42,0.06)]");
+
+          rows.forEach((row) => {
+            const status = row.getAttribute("data-status");
+            row.style.display = filter === "all" || status === filter ? "" : "none";
+          });
+        });
+      });
+    })();
+  </script>
+</div></main></div></body></html>

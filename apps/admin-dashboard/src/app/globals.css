@@ -1,0 +1,39 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: #F5F5F7;
+    color: #111315;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    overscroll-behavior: none;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Crisp studio table dividers */
+.studio-table th,
+.studio-table td {
+  border-bottom: 1px solid rgba(226, 232, 240, 0.72);
+  border-right: 1px solid rgba(226, 232, 240, 0.55);
+}
+
+.studio-table th:last-child,
+.studio-table td:last-child {
+  border-right: none;
+}
+
+.studio-table tbody tr:last-child td {
+  border-bottom: none;
+}
