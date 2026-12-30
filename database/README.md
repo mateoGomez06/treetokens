@@ -12,9 +12,9 @@ Esta guía permite a cualquier integrante del equipo levantar una réplica exact
 
 ```text
 database/
-├── ddl.sql       # Esquema completo: extensión pgcrypto, 5 ENUMs, 7 tablas, triggers, índices y 2 vistas
+├── ddl.sql       # Esquema completo: extensión pgcrypto, 5 ENUMs, 10 tablas, triggers, índices y 2 vistas
 ├── seed.sql      # Datos semilla idempotentes (tienda-demo, llaves Live/Sandbox, 2 proyectos, superadmin)
-├── verify.sql    # Suite de 11 pruebas automatizadas en SQL (inmutabilidad, idempotencia, saldo rodante)
+├── verify.sql    # Suite de 12 pruebas automatizadas en SQL (inmutabilidad, idempotencia, saldo rodante)
 └── README.md     # Esta guía paso a paso + Diagrama Entidad-Relación (ERD)
 ```
 
@@ -144,6 +144,7 @@ Al finalizar el paso de `verify.sql`, debes ver **todas las pruebas en verde** (
 ✓ TEST 8 EXITOSO: Registro y conciliación asistida en dlq_events verificados.
 ✓ TEST 9 EXITOSO: Hashing criptográfico bcrypt y roles RBAC completados.
 ✓ TEST 11 EXITOSO: Columnas e índice del Worker asíncrono verificados.
+✓ TEST 12 EXITOSO: Sesiones, registro de cambios inmutable y pagos sin duplicar verificados.
 ```
 
 La prueba 10 mide el rendimiento: muestra un plan de ejecución en lugar de un mensaje.
@@ -305,6 +306,9 @@ erDiagram
 | **Moneda COP entera** | Columnas `*_cop BIGINT` | Sin centavos (`500` = \$500 COP). Nunca multiplicar por 100. |
 | **Privacidad (Habeas Data)** | Exclusión de `compensation_items` | No se guardan productos ni SKUs del carrito del comprador. |
 | **Auditoría automática** | `v_merchant_balance_audit` y `v_dlq_summary` | Verifica en tiempo real que `discrepancy_cop = 0` y resume incidentes DLQ abiertos. |
+| **Registro de cambios del panel** | `trg_immutable_admin_audit_log` en `admin_audit_log` | Guarda quién hizo cada cambio. Nadie puede editarlo ni borrarlo. |
+| **Sesiones y enlaces del panel** | `user_sessions` y `user_access_tokens` | Solo guardan la huella SHA-256: quien lea la base de datos no puede usarlos. |
+| **Pagos sin duplicar (Ley I)** | `uq_ledger_reference` (índice único parcial) | Rechaza dos pagos o ajustes con la misma referencia para el mismo comercio. |
 | **Integridad referencial** | `ON DELETE RESTRICT` | Impide borrar físicamente comercios, proyectos o usuarios con historial financiero. |
 
 ---

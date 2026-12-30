@@ -562,6 +562,68 @@ BEGIN
     RAISE NOTICE '✓ TEST 11 EXITOSO: Columnas e índice del Worker asíncrono verificados.';
 END $$;
 
+-- ----------------------------------------------------------------------------
+-- TEST 12: SESIONES, REGISTRO DE CAMBIOS Y PAGOS SIN DUPLICAR (spec 004 / LEY I)
+-- ----------------------------------------------------------------------------
+DO $$
+DECLARE
+    v_merchant_id UUID;
+    v_user_id UUID;
+    v_audit_id UUID;
+    v_update_prevented BOOLEAN := false;
+    v_delete_prevented BOOLEAN := false;
+    v_duplicate_rejected BOOLEAN := false;
+BEGIN
+    SELECT id INTO v_merchant_id FROM merchants WHERE code = 'tienda-demo';
+
+    INSERT INTO users (email, password_hash, role)
+    VALUES ('verify-panel@treetokens.org', '!', 'STA_OPERATOR')
+    RETURNING id INTO v_user_id;
+    INSERT INTO user_sessions (token_hash, user_id, expires_at)
+    VALUES (repeat('a', 64), v_user_id, clock_timestamp() + INTERVAL '8 hours');
+    INSERT INTO user_access_tokens (token_hash, user_id, expires_at)
+    VALUES (repeat('b', 64), v_user_id, clock_timestamp() + INTERVAL '24 hours');
+
+    -- Al borrar la cuenta desaparecen sus sesiones y enlaces
+    DELETE FROM users WHERE id = v_user_id;
+    IF EXISTS (SELECT 1 FROM user_sessions WHERE user_id = v_user_id)
+        OR EXISTS (SELECT 1 FROM user_access_tokens WHERE user_id = v_user_id) THEN
+        RAISE EXCEPTION 'TEST 12 FALLIDO: Quedaron sesiones o enlaces de una cuenta borrada.';
+    END IF;
+
+    INSERT INTO admin_audit_log (user_id, action, entity_type, entity_id)
+    SELECT id, 'merchant.updated', 'merchant', v_merchant_id
+    FROM users WHERE email = 'admin@savingtheamazon.org'
+    RETURNING id INTO v_audit_id;
+    BEGIN
+        UPDATE admin_audit_log SET action = 'otra' WHERE id = v_audit_id;
+    EXCEPTION WHEN integrity_constraint_violation THEN
+        v_update_prevented := true;
+    END;
+    BEGIN
+        DELETE FROM admin_audit_log WHERE id = v_audit_id;
+    EXCEPTION WHEN integrity_constraint_violation THEN
+        v_delete_prevented := true;
+    END;
+    IF NOT v_update_prevented OR NOT v_delete_prevented THEN
+        RAISE EXCEPTION 'TEST 12 FALLIDO: admin_audit_log admitió un cambio o un borrado.';
+    END IF;
+
+    INSERT INTO merchant_ledger (merchant_id, entry_type, amount_cop, reference_id)
+    VALUES (v_merchant_id, 'CREDIT_PAYMENT', 100, 'BANCO-VERIFY-12');
+    BEGIN
+        INSERT INTO merchant_ledger (merchant_id, entry_type, amount_cop, reference_id)
+        VALUES (v_merchant_id, 'CREDIT_PAYMENT', 100, ' banco-verify-12 ');
+    EXCEPTION WHEN unique_violation THEN
+        v_duplicate_rejected := true;
+    END;
+    IF NOT v_duplicate_rejected THEN
+        RAISE EXCEPTION 'TEST 12 FALLIDO: Se registró dos veces un pago con la misma referencia.';
+    END IF;
+
+    RAISE NOTICE '✓ TEST 12 EXITOSO: Sesiones, registro de cambios inmutable y pagos sin duplicar verificados.';
+END $$;
+
 -- Las órdenes y asientos de esta suite no se conservan: el Worker compraría las órdenes PENDING.
 ROLLBACK;
 

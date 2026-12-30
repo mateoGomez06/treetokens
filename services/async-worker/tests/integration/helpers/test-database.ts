@@ -51,6 +51,13 @@ export interface DlqRow {
   readonly resolved_by: string | null;
 }
 
+export interface AuditRow {
+  readonly email: string;
+  readonly action: string;
+  readonly entity_type: string;
+  readonly changes: Record<string, unknown>;
+}
+
 export const BUYER_EMAIL = 'comprador.real@example.com';
 
 export class TestDatabase {
@@ -179,6 +186,17 @@ export class TestDatabase {
     const result = await this.pool.query<DlqRow>(
       `SELECT * FROM dlq_events WHERE payload_raw->>'compensation_id' = $1 ORDER BY created_at`,
       [compensationId],
+    );
+    return result.rows;
+  }
+
+  /** Changes registered under the name of a person of the STA team. */
+  public async auditOf(dlqEventId: string): Promise<readonly AuditRow[]> {
+    const result = await this.pool.query<AuditRow>(
+      `SELECT u.email, a.action, a.entity_type, a.changes
+       FROM admin_audit_log a INNER JOIN users u ON u.id = a.user_id
+       WHERE a.entity_id = $1`,
+      [dlqEventId],
     );
     return result.rows;
   }

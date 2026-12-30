@@ -1,9 +1,9 @@
-import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import type { FastifyInstance } from 'fastify';
 
 import type { HandleDeadLetterUseCase } from '../../../application/use-cases/handle-dead-letter.use-case';
 import type { HandleNoticeUseCase } from '../../../application/use-cases/handle-notice.use-case';
 import type { SweepDueCompensationsUseCase } from '../../../application/use-cases/sweep-due-compensations.use-case';
-import { describeError } from '../../../domain/error-detail';
+import { sendUnavailable } from './unavailable';
 
 export interface WorkerRoutesDeps {
   readonly handleNotice: HandleNoticeUseCase;
@@ -11,14 +11,9 @@ export interface WorkerRoutesDeps {
   readonly sweepDueCompensations: SweepDueCompensationsUseCase;
 }
 
-/** Failures of third parties never get here: they are scheduled in the database. */
-function sendUnavailable(request: FastifyRequest, reply: FastifyReply, error: unknown): FastifyReply {
-  request.log.error({ reason: describeError(error) }, 'The request could not be attended');
-  return reply.code(503).send({ error: 'SERVICE_UNAVAILABLE' });
-}
-
 export function registerWorkerRoutes(app: FastifyInstance, deps: WorkerRoutesDeps): void {
   // 204 means "attended", not "purchased". With 503, Pub/Sub delivers the notice again.
+  // Failures of third parties never end in a 503: they are scheduled in the database.
   app.post('/pubsub/compensation-requested', async (request, reply) => {
     try {
       await deps.handleNotice.execute(request.body);

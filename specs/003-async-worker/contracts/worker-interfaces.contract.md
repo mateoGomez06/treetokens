@@ -71,7 +71,7 @@ Procesa hasta 20 órdenes por barrido, 5 en paralelo, y deja de tomar nuevas a l
 
 ## 3. Reproceso de una orden en contingencia
 
-Herramienta de línea de comandos; el botón del panel queda para otra spec.
+Se hace con el botón del panel ([spec 004](../../004-admin-panel/contracts/panel-interfaces.contract.md), sección 4) o con esta herramienta de línea de comandos. Las dos usan la misma lógica.
 
 ```bash
 npm run reprocess -- --dlq-id <uuid> --operator <correo>
@@ -83,9 +83,10 @@ npm run reprocess -- --dlq-id <uuid> --operator <correo>
 | `PURCHASE_OUTCOME_UNKNOWN` | Exige `--outcome` después de revisar en ClimateTrade |
 | `--outcome not-purchased` | Borra la marca de compra y vuelve a comprar |
 | `--outcome purchased --tx-id … --cost-amount … --cost-currency … [--certificate-url …]` | Registra la compra existente y el cobro, sin comprar |
+| `--tx-id` que ya pertenece a otra orden | Se niega y lo informa |
 | Evento ya resuelto | Se niega y lo informa |
 
-El operador debe existir en `users` con rol `SUPERADMIN` o `STA_OPERATOR`. El comando no compra ni envía nada: devuelve la orden al worker, que la toma en el próximo barrido. El evento queda resuelto con fecha y responsable. Si la orden vuelve a fallar, se crea un evento nuevo.
+El operador debe existir en `users` con rol `SUPERADMIN` o `STA_OPERATOR`. El comando no compra ni envía nada: devuelve la orden al worker, que la toma en el próximo barrido. El evento queda resuelto con fecha y responsable, y el cambio se anota en `admin_audit_log`. Si la orden vuelve a fallar, se crea un evento nuevo.
 
 ---
 

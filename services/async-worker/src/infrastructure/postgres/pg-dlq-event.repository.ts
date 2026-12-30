@@ -85,6 +85,14 @@ export class PgDlqEventRepository implements DlqEventRepository {
     return row === undefined ? null : mapCompensationRow(row);
   }
 
+  public async isPurchaseRecorded(txId: string): Promise<boolean> {
+    const result = await this.pool.query(
+      'SELECT 1 FROM compensations WHERE climatetrade_tx_id = $1 LIMIT 1',
+      [txId],
+    );
+    return result.rows.length > 0;
+  }
+
   public async findAuthorizedOperatorId(email: string): Promise<string | null> {
     const result = await this.pool.query<{ id: string }>(
       `
@@ -118,8 +126,29 @@ export class PgDlqEventRepository implements DlqEventRepository {
       } else {
         await this.returnToWorker(client, input.compensationId, input.outcome !== null);
       }
+      await this.recordAudit(client, input);
       return true;
     });
+  }
+
+  private async recordAudit(client: PoolClient, input: ReopenInput): Promise<void> {
+    const { outcome } = input;
+    const changes = {
+      compensation_id: input.compensationId,
+      outcome: outcome?.kind ?? null,
+      ...(outcome?.kind === 'PURCHASED' && {
+        climatetrade_tx_id: outcome.purchase.txId,
+        cost_amount: outcome.purchase.costAmount,
+        cost_currency: outcome.purchase.costCurrency,
+      }),
+    };
+    await client.query(
+      `
+        INSERT INTO admin_audit_log (user_id, action, entity_type, entity_id, changes)
+        VALUES ($1, 'dlq.reprocessed', 'dlq_event', $2, $3::jsonb)
+      `,
+      [input.operatorId, input.dlqEventId, JSON.stringify(changes)],
+    );
   }
 
   private async recordConfirmedPurchase(

@@ -114,7 +114,7 @@ flowchart LR
 
 ## Diagrama Entidad-Relación (ERD) — PostgreSQL 18
 
-El esquema relacional consta de **7 tablas principales**, **5 tipos enumerados (`ENUM`)**, **2 vistas de auditoría** y **triggers transaccionales** definidos en [`database/ddl.sql`](database/ddl.sql). Todas las claves primarias utilizan `UUID` ordenables generados de forma nativa por `uuidv7()` en PostgreSQL 18.
+El esquema relacional consta de **7 tablas principales**, **3 tablas del panel** (sesiones, enlaces de contraseña y registro de cambios), **5 tipos enumerados (`ENUM`)**, **2 vistas de auditoría** y **triggers transaccionales** definidos en [`database/ddl.sql`](database/ddl.sql). El diagrama muestra las principales. Todas las claves primarias utilizan `UUID` ordenables generados de forma nativa por `uuidv7()` en PostgreSQL 18.
 
 ```mermaid
 erDiagram
@@ -253,9 +253,9 @@ erDiagram
 Treetokens/
 ├── database/                        # Capa de persistencia PostgreSQL 18 (DDL, Seed, Verify)
 │   ├── README.md                    # Guía paso a paso para replicar la BD en local
-│   ├── ddl.sql                      # 7 tablas, 5 enums, triggers, índices y 2 vistas
+│   ├── ddl.sql                      # 10 tablas, 5 enums, triggers, índices y 2 vistas
 │   ├── seed.sql                     # Datos semilla idempotentes (tienda-demo, llaves, proyectos)
-│   └── verify.sql                   # Suite de 11 pruebas SQL automatizadas
+│   └── verify.sql                   # Suite de 12 pruebas SQL automatizadas
 ├── services/
 │   ├── ingestion-api/               # Spec 002: API Gateway de Ingesta (Fastify 5 + TS estricto)
 │   │   ├── src/                     # Arquitectura Hexagonal (domain, application, infrastructure)
@@ -269,10 +269,12 @@ Treetokens/
 │       ├── Dockerfile
 │       └── .env.example             # Todo en simulador; solo admite preproducción
 ├── apps/
-│   └── admin-dashboard/             # Consola Operativa STA (Next.js App Router + Apple Light Studio)
-│       ├── src/app/                 # 7 pantallas conectadas (Resumen, Comercios, Compensaciones, Facturación, DLQ, Ajustes, Login)
+│   └── admin-dashboard/             # Spec 004: panel del equipo de STA (Next.js 16)
+│       ├── src/app/                 # Pantallas con datos reales (acceso, resumen, órdenes y contingencia)
+│       ├── src/server/              # Consultas, permisos y sesiones; nunca llega al navegador
+│       ├── src/prototype/           # Pantallas aún sin conectar; no forman parte de la aplicación
 │       └── stitch-exports/          # Exportaciones HTML originales de Google Stitch
-└── specs/                           # Especificaciones funcionales, planes y tareas (001 a 003)
+└── specs/                           # Especificaciones funcionales, planes y tareas (001 a 004)
 ```
 
 ---
@@ -304,19 +306,24 @@ El worker solo funciona en preproducción y necesita su propia base de datos en 
 cd services/async-worker
 cp .env.example .env  # Simuladores activados: no compra bonos ni envía correos
 npm install
-npm test              # 214 pruebas; las de integración usan PostgreSQL 18
+npm test              # 228 pruebas; las de integración usan PostgreSQL 18
 npm run simulate      # 11 escenarios de extremo a extremo
 npm run dev           # Procesa las órdenes pendientes cada 5 segundos
 ```
 
-Si ya tenías una base de datos de Treetokens, ejecuta otra vez `database/ddl.sql` para agregar las columnas del worker. No borra datos.
+Si ya tenías una base de datos de Treetokens, ejecuta otra vez `database/ddl.sql` para agregar lo que falte del worker y del panel. No borra datos.
 
 ### 4. Ejecutar el Panel Administrativo (`apps/admin-dashboard`)
 ```bash
 cd apps/admin-dashboard
+cp .env.example .env.local  # Correos simulados: el enlace de contraseña aparece en la consola
 npm install
-npm run dev           # Abre la consola interactiva en http://localhost:3001
+npm run dev           # Abre el panel en http://localhost:3001
+npm run test:coverage # 182 pruebas; las de integración usan PostgreSQL 18
+npm run test:e2e      # 30 pruebas en Chrome, con el worker real y simuladores
 ```
+
+El botón Reintentar necesita el worker encendido (paso 3). Usa la misma base de datos (puerto `5433`), con `database/ddl.sql` ejecutado otra vez. La cuenta inicial está en la sección 6 de [`database/README.md`](database/README.md).
 
 ---
 
@@ -324,7 +331,7 @@ npm run dev           # Abre la consola interactiva en http://localhost:3001
 
 | Módulo | Estado | Cobertura / Verificación |
 | :--- | :--- | :--- |
-| **Spec 001 — Base de Datos PostgreSQL 18** (`database/`) | ✅ Completo y endurecido | 11/11 pruebas SQL en `verify.sql` aprobadas |
+| **Spec 001 — Base de Datos PostgreSQL 18** (`database/`) | ✅ Completo y endurecido | 12/12 pruebas SQL en `verify.sql` aprobadas |
 | **Spec 002 — Ingestion API Gateway** (`services/ingestion-api/`) | ✅ Completo y verificado E2E | 56/56 tests Jest (98.8% líneas / 93.78% ramas) + 8/8 E2E |
-| **Consola Operativa Admin** (`apps/admin-dashboard/`) | ✅ Prototipo interactivo (7 pantallas) | `tsc --noEmit` (0 errores, 0 `any`) + `next build` OK |
-| **Spec 003 — Async Worker** (`services/async-worker/`) | 🟡 Completo con simuladores; falta la compra real de ensayo | 214/214 tests Jest (98.9% líneas / 92.2% ramas) + 11/11 escenarios. ClimateTrade responde `500` a las compras en preproducción |
+| **Spec 003 — Async Worker** (`services/async-worker/`) | 🟡 Completo con simuladores; falta la compra real de ensayo | 228/228 tests Jest (98.9% líneas / 92.8% ramas) + 11/11 escenarios. ClimateTrade responde `500` a las compras en preproducción |
+| **Spec 004 — Panel de STA** (`apps/admin-dashboard/`) | 🟡 Entregas 1 y 2 de 4: acceso, resumen, órdenes y contingencia con datos reales | 182/182 tests Jest (99.6% líneas / 93.2% ramas) + 30/30 en Chrome. Con 100.000 órdenes, ninguna pantalla pasó de 0,7 s |

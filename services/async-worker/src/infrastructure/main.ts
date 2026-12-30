@@ -7,6 +7,7 @@ import type { Mailer } from '../application/ports/mailer';
 import { HandleDeadLetterUseCase } from '../application/use-cases/handle-dead-letter.use-case';
 import { HandleNoticeUseCase } from '../application/use-cases/handle-notice.use-case';
 import { ProcessCompensationUseCase } from '../application/use-cases/process-compensation.use-case';
+import { ReprocessDlqEventUseCase } from '../application/use-cases/reprocess-dlq-event.use-case';
 import { SweepDueCompensationsUseCase } from '../application/use-cases/sweep-due-compensations.use-case';
 import { describeError } from '../domain/error-detail';
 import { ClimateTradeHttpAdapter } from './climatetrade/climatetrade-http.adapter';
@@ -17,6 +18,7 @@ import { BrevoMailerAdapter } from './email/brevo-mailer.adapter';
 import { MockMailerAdapter } from './email/mock-mailer.adapter';
 import { MockFxRateAdapter } from './fx/mock-fx-rate.adapter';
 import { TrmFxRateAdapter } from './fx/trm-fx-rate.adapter';
+import { registerAdminRoutes } from './http/routes/admin.route';
 import { registerWorkerRoutes } from './http/routes/worker.route';
 import { buildServer } from './http/server';
 import { PgCompensationRepository } from './postgres/pg-compensation.repository';
@@ -97,6 +99,7 @@ async function bootstrap(): Promise<void> {
     handleDeadLetter: new HandleDeadLetterUseCase({ repository, dlqEvents, logger }),
     sweepDueCompensations,
   });
+  registerAdminRoutes(server, { reprocessDlqEvent: new ReprocessDlqEventUseCase(dlqEvents) });
   await server.listen({ port: env.PORT, host: env.HOST });
 
   const sweepTimer =

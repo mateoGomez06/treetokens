@@ -25,6 +25,8 @@ export interface DlqEventRepository {
   recordInvalidNotice(input: InvalidNoticeInput): Promise<void>;
   findEvent(dlqEventId: string): Promise<DlqEvent | null>;
   findCompensation(compensationId: string): Promise<Compensation | null>;
+  /** True when an order already holds that ClimateTrade reference. */
+  isPurchaseRecorded(txId: string): Promise<boolean>;
   /** Id of an active SUPERADMIN or STA_OPERATOR with that email, or null. */
   findAuthorizedOperatorId(email: string): Promise<string | null>;
   /**

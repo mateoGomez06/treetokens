@@ -249,6 +249,50 @@ CREATE TABLE IF NOT EXISTS dlq_events (
 
 COMMENT ON TABLE dlq_events IS 'Repositorio centralizado de contingencia para eventos fallidos tras agotar reintentos automáticos.';
 
+-- 5.4 Panel administrativo: sesiones, enlaces de contraseña y registro de cambios (spec 004)
+ALTER TABLE users ADD COLUMN IF NOT EXISTS failed_login_count INTEGER NOT NULL DEFAULT 0 CHECK (failed_login_count >= 0);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS locked_until TIMESTAMPTZ NULL;
+ALTER TABLE dlq_events ADD COLUMN IF NOT EXISTS resolution_note TEXT NULL;
+
+COMMENT ON COLUMN users.failed_login_count IS 'Contraseñas equivocadas seguidas. Vuelve a 0 al entrar o al cambiar la contraseña.';
+COMMENT ON COLUMN users.locked_until IS 'Fin del bloqueo por intentos fallidos; NULL indica que la cuenta no está bloqueada.';
+COMMENT ON COLUMN dlq_events.resolution_note IS 'Motivo del cierre manual. Con valor, el evento se cerró sin reprocesar la orden.';
+
+CREATE TABLE IF NOT EXISTS user_sessions (
+    token_hash VARCHAR(64) PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
+    last_seen_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
+    expires_at TIMESTAMPTZ NOT NULL
+);
+
+COMMENT ON TABLE user_sessions IS 'Sesiones abiertas del panel administrativo.';
+COMMENT ON COLUMN user_sessions.token_hash IS 'SHA-256 del identificador que guarda la cookie. El identificador nunca se almacena.';
+
+CREATE TABLE IF NOT EXISTS user_access_tokens (
+    token_hash VARCHAR(64) PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
+    expires_at TIMESTAMPTZ NOT NULL,
+    used_at TIMESTAMPTZ NULL
+);
+
+COMMENT ON TABLE user_access_tokens IS 'Enlaces de un solo uso para crear o recuperar la contraseña del panel.';
+COMMENT ON COLUMN user_access_tokens.token_hash IS 'SHA-256 del código del enlace. El código nunca se almacena.';
+
+CREATE TABLE IF NOT EXISTS admin_audit_log (
+    id UUID PRIMARY KEY DEFAULT uuidv7(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+    action VARCHAR(60) NOT NULL,
+    entity_type VARCHAR(40) NOT NULL,
+    entity_id UUID NOT NULL,
+    changes JSONB NOT NULL DEFAULT '{}'::jsonb,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp()
+);
+
+COMMENT ON TABLE admin_audit_log IS 'Registro append-only de los cambios hechos desde el panel: quién, qué y cuándo.';
+COMMENT ON COLUMN admin_audit_log.changes IS 'Valores anterior y nuevo. Nunca contiene secretos, contraseñas ni datos de compradores.';
+
 -- ----------------------------------------------------------------------------
 -- 6. DISPARADORES DE INTEGRIDAD Y REGLAS CONSTITUCIONALES
 -- ----------------------------------------------------------------------------
@@ -360,6 +404,21 @@ CREATE TRIGGER trg_set_updated_at_dlq
     FOR EACH ROW
     EXECUTE FUNCTION fn_set_updated_at();
 
+-- 6.4 Disparador de Inmutabilidad del Registro de Cambios del Panel (spec 004)
+CREATE OR REPLACE FUNCTION fn_protect_admin_audit_log()
+RETURNS TRIGGER AS $$
+BEGIN
+    RAISE EXCEPTION 'UPDATE and DELETE operations on admin_audit_log are not allowed.'
+        USING ERRCODE = 'integrity_constraint_violation';
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trg_immutable_admin_audit_log ON admin_audit_log;
+CREATE TRIGGER trg_immutable_admin_audit_log
+    BEFORE UPDATE OR DELETE ON admin_audit_log
+    FOR EACH ROW
+    EXECUTE FUNCTION fn_protect_admin_audit_log();
+
 -- ----------------------------------------------------------------------------
 -- 7. ÍNDICES DE ALTO RENDIMIENTO
 -- ----------------------------------------------------------------------------
@@ -398,9 +457,27 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_ledger_debit_per_order
 
 -- Índices en dlq_events para consultas operacionales de resolución
 CREATE INDEX IF NOT EXISTS idx_dlq_events_unresolved ON dlq_events(is_resolved, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_dlq_events_order ON dlq_events((payload_raw->>'compensation_id'), created_at DESC);
 
 -- Índices en users para autenticación
 CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
+
+-- Índices del panel administrativo (spec 004)
+CREATE INDEX IF NOT EXISTS idx_user_sessions_user ON user_sessions(user_id);
+CREATE INDEX IF NOT EXISTS idx_user_access_tokens_user ON user_access_tokens(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_admin_audit_log_entity ON admin_audit_log(entity_type, entity_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_ledger_recent ON merchant_ledger(created_at DESC, id DESC);
+CREATE INDEX IF NOT EXISTS idx_compensations_recent ON compensations(is_test, created_at DESC, id DESC);
+CREATE INDEX IF NOT EXISTS idx_compensations_order_prefix ON compensations(external_order_id text_pattern_ops);
+CREATE INDEX IF NOT EXISTS idx_compensations_tx_prefix
+    ON compensations(climatetrade_tx_id text_pattern_ops)
+    WHERE climatetrade_tx_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_compensations_email ON compensations(lower(customer_email));
+
+-- Un pago o ajuste no se puede registrar dos veces con la misma referencia (Ley I)
+CREATE UNIQUE INDEX IF NOT EXISTS uq_ledger_reference
+    ON merchant_ledger (merchant_id, entry_type, upper(btrim(reference_id)))
+    WHERE entry_type IN ('CREDIT_PAYMENT', 'ADJUSTMENT');
 
 -- ----------------------------------------------------------------------------
 -- 8. VISTAS DE CONCILIACIÓN Y AUDITORÍA CONTABLE

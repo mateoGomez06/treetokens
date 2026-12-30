@@ -8,8 +8,8 @@ export interface BuildServerDeps {
 }
 
 /**
- * The service is private: in the cloud only Pub/Sub and Cloud Scheduler can invoke it
- * (role run.invoker), and Google checks their identity before the request gets here.
+ * The service is private: in the cloud only Pub/Sub, Cloud Scheduler and the admin panel can
+ * invoke it (role run.invoker), and Google checks their identity before the request gets here.
  */
 export function buildServer(deps: BuildServerDeps): FastifyInstance {
   const app = Fastify({

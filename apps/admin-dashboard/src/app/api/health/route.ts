@@ -1,0 +1,12 @@
+import { getContainer } from '@/server/container';
+
+export const dynamic = 'force-dynamic';
+
+export async function GET(): Promise<Response> {
+  try {
+    await getContainer().pool.query('SELECT 1');
+    return Response.json({ status: 'ok' });
+  } catch {
+    return Response.json({ status: 'unavailable' }, { status: 503 });
+  }
+}

@@ -1,0 +1,12 @@
+node_modules
+.next
+coverage
+playwright-report
+test-results
+stitch-exports
+tests
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store

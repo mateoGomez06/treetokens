@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { Geist, Inter, JetBrains_Mono } from 'next/font/google';
-import React from 'react';
-import { TreetokensStoreProvider } from '@/lib/store';
+import type { ReactNode } from 'react';
+
 import './globals.css';
 
 const geist = Geist({
@@ -23,24 +23,15 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'Treetokens — Consola Operativa | Saving The Amazon',
-  description:
-    'Plataforma B2B de compensación de huella de carbono en bonos verificados para comercios aliados de Saving The Amazon y ClimateTrade.',
+  title: { default: 'Panel de Treetokens', template: '%s · Treetokens' },
+  description: 'Panel del equipo de Saving The Amazon para las compensaciones de carbono.',
+  robots: { index: false, follow: false },
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html
-      className={`${geist.variable} ${inter.variable} ${jetbrainsMono.variable}`}
-      lang="es"
-    >
-      <body className="font-sans bg-[#F5F5F7] text-[#111315] antialiased">
-        <TreetokensStoreProvider>{children}</TreetokensStoreProvider>
-      </body>
+    <html className={`${geist.variable} ${inter.variable} ${jetbrainsMono.variable}`} lang="es">
+      <body className="bg-canvas font-sans text-ink antialiased">{children}</body>
     </html>
   );
 }
