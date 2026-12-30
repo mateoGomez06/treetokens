@@ -66,7 +66,7 @@ export function buildCertificateEmail(input: CertificateEmailInput): Certificate
       <p style="margin:0 0 24px;">
         <a href="${safeUrl}" style="display:inline-block;padding:12px 24px;background:#1f6b3f;color:#ffffff;text-decoration:none;border-radius:6px;font-size:16px;">${escapeHtml(copy.button)}</a>
       </p>
-      <p style="margin:0 0 24px;font-size:13px;line-height:1.5;color:#55635a;word-break:break-all;">${escapeHtml(copy.linkHint)}<br>${safeUrl}</p>
+      <p style="margin:0 0 24px;font-size:13px;line-height:1.5;color:#55635a;">${escapeHtml(copy.linkHint)}<br><span style="word-break:break-all;">${safeUrl}</span></p>
       <p style="margin:0;font-size:14px;">${escapeHtml(copy.closing)}</p>
     </div>
   </body>

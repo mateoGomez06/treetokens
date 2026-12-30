@@ -305,7 +305,7 @@ El worker solo funciona en preproducción y necesita su propia base de datos en 
 cd services/async-worker
 cp .env.example .env  # Simuladores activados: no compra bonos ni envía correos
 npm install
-npm test              # 213 pruebas; las de integración usan PostgreSQL 18
+npm test              # 214 pruebas; las de integración usan PostgreSQL 18
 npm run simulate      # 11 escenarios de extremo a extremo
 npm run dev           # Procesa las órdenes pendientes cada 5 segundos
 ```
@@ -328,4 +328,4 @@ npm run dev           # Abre la consola interactiva en http://localhost:3001
 | **Spec 001 — Base de Datos PostgreSQL 18** (`database/`) | ✅ Completo y endurecido | 11/11 pruebas SQL en `verify.sql` aprobadas |
 | **Spec 002 — Ingestion API Gateway** (`services/ingestion-api/`) | ✅ Completo y verificado E2E | 56/56 tests Jest (98.8% líneas / 93.78% ramas) + 8/8 E2E |
 | **Consola Operativa Admin** (`apps/admin-dashboard/`) | ✅ Prototipo interactivo (7 pantallas) | `tsc --noEmit` (0 errores, 0 `any`) + `next build` OK |
-| **Spec 003 — Async Worker** (`services/async-worker/`) | 🟡 Completo con simuladores; falta la compra real de ensayo | 213/213 tests Jest (98.9% líneas / 92.2% ramas) + 11/11 escenarios. ClimateTrade responde `500` a las compras en preproducción |
+| **Spec 003 — Async Worker** (`services/async-worker/`) | 🟡 Completo con simuladores; falta la compra real de ensayo | 214/214 tests Jest (98.9% líneas / 92.2% ramas) + 11/11 escenarios. ClimateTrade responde `500` a las compras en preproducción |

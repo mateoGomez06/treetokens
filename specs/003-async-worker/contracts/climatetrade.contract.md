@@ -73,16 +73,19 @@ Resueltos con la documentación: **V1** (campos y unidad) y **V6** (costo con co
 
 **Consulta del 2026-12-30** (solo lectura, autorizada por el responsable): el proyecto 774 está activo en la integración `prueba`, en Colombia, con 414.081 toneladas disponibles del año 2019. No se consultó el saldo prepago de la integración.
 
-**Compras de ensayo del 2026-12-30** (10 kg, proyecto 774, año 2019, integración `prueba`):
+**Compras de ensayo del 2026-12-30** (10 kg salvo donde se indica, proyecto 774, año 2019, integración `prueba`):
 
 | Hora (UTC) | Solicitud | Resultado |
 |---|---|---|
 | 14:09 | Con `extra_data.reference`, que no está documentado | `500` sin detalle |
 | 14:30 | Solo campos documentados, igual que el [plugin oficial](https://wordpress.org/plugins/climatetrades-carbon-offset/) más `year` e `integration_code` | `500` sin detalle |
+| 18:29 | Igual que la anterior, con **1.000 kg** en vez de 10 kg | `500` sin detalle |
 
 Ninguna quedó registrada en `/transactions/` ni cambió las toneladas disponibles. V2, V3, V5 y V7 siguen abiertos.
 
 **Lo que sí funciona**: la clave; el código `prueba`, la única integración de la cuenta con el proyecto 774 asignado; y `POST /api/v1/widget/calculate_offset_given_amount/`, que con 1 USD devuelve 0,21 t del proyecto 774. Ese cálculo, inferior a 1.000 kg, sugiere que el mínimo no aplica a esta vía, pero no lo confirma.
+
+**Descartado como causa del `500`**: el mínimo de compra, porque con 1.000 kg falla igual; y la ruta, porque `/api/v1/offsets/` es la de la especificación y responde `200` a `OPTIONS`.
 
 **Por revisar**: el saldo de CO₂ cargado en la integración `prueba`. No hay una consulta documentada para verlo; aparece en el panel de ClimateTrade, en *My Integrations* → *Projects*.
 

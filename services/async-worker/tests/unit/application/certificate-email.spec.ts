@@ -25,6 +25,14 @@ describe('certificate email', () => {
     expect(email.html).toContain('1,250 kg of CO₂');
   });
 
+  it('only lets the link break in the middle of a word', () => {
+    const { html } = buildCertificateEmail(input);
+    expect(html.match(/break-all/g)).toHaveLength(1);
+    expect(html).toContain(
+      '<span style="word-break:break-all;">https://certificates.mock.invalid/tx-1.pdf?a=1&amp;b=2</span>',
+    );
+  });
+
   it('shows code in the name as plain text', () => {
     const email = buildCertificateEmail({
       ...input,
