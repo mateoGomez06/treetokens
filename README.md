@@ -8,7 +8,7 @@ Treetokens permite a comercios e-commerce (Shopify, WooCommerce o integraciones 
 
 ## Principios y Leyes de Arquitectura
 
-El proyecto se rige por las **4 Leyes Constitucionales** definidas en [`.specify/CONSTITUTION.md`](.specify/CONSTITUTION.md):
+El proyecto se rige por las **4 Leyes Constitucionales**:
 
 1. **Ley I — Cero Pérdida Financiera e Inmutabilidad Contable**: Toda operación financiera queda registrada en un libro mayor inmutable *append-only* (`merchant_ledger`), protegido contra `UPDATE`/`DELETE` a nivel de motor PostgreSQL, con bloqueo pesimista `FOR UPDATE` por comercio y candado anti-doble cobro (`uq_ledger_debit_per_order`). Los montos en COP se almacenan como enteros directos (`BIGINT`), sin centavos (`500` = \$500 COP).
 2. **Ley II — Idempotencia Multicapa**: Cada orden se identifica de forma única por `(merchant_id, is_test, external_order_id)` + digest SHA-256 (`payload_hash`). Reintentos idénticos devuelven `200 OK`; colisiones con payload distinto devuelven `409 Conflict`.
@@ -251,7 +251,6 @@ erDiagram
 
 ```text
 Treetokens/
-├── .specify/                        # Constitución técnica (v1.1.0) y plantillas SpecKit
 ├── database/                        # Capa de persistencia PostgreSQL 18 (DDL, Seed, Verify)
 │   ├── README.md                    # Guía paso a paso para replicar la BD en local
 │   ├── ddl.sql                      # 7 tablas, 5 enums, triggers, índices y 2 vistas

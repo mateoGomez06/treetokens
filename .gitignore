@@ -38,3 +38,8 @@ Thumbs.db
 npm-debug.log*
 yarn-debug.log*
 pnpm-debug.log*
+
+# SpecKit and AI assistant skills (local tooling)
+.claude/
+.agents/
+.specify/
