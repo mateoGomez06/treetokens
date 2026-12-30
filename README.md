@@ -154,14 +154,14 @@ erDiagram
 
     projects {
         uuid id PK "uuidv7()"
-        integer climatetrade_project_id UK "ID entero ClimateTrade"
+        integer climatetrade_project_id "UK(climatetrade_project_id, vintage_year)"
         varchar name
         text description
         varchar region
         numeric price_per_ton "Precio por tCO2"
         varchar price_currency "USD | EUR"
         boolean is_vintage
-        integer vintage_year "NULL"
+        integer vintage_year "NULL si no es vintage"
         integer min_purchase_kg_co2 "Min >= 1 kg"
         numeric available_tons_co2
         boolean is_active
@@ -209,6 +209,10 @@ erDiagram
         integer retry_count
         text last_error "NULL"
         timestamptz published_at "Outbox Pub/Sub"
+        timestamptz purchase_requested_at "Worker: marca previa a la compra"
+        integer step_attempts "Worker: intentos del paso actual"
+        timestamptz next_attempt_at "Worker: próximo intento"
+        timestamptz locked_until "Worker: reserva temporal"
         timestamptz created_at
         timestamptz updated_at
     }
@@ -252,18 +256,24 @@ Treetokens/
 │   ├── README.md                    # Guía paso a paso para replicar la BD en local
 │   ├── ddl.sql                      # 7 tablas, 5 enums, triggers, índices y 2 vistas
 │   ├── seed.sql                     # Datos semilla idempotentes (tienda-demo, llaves, proyectos)
-│   └── verify.sql                   # Suite de 10 pruebas SQL automatizadas
+│   └── verify.sql                   # Suite de 11 pruebas SQL automatizadas
 ├── services/
-│   └── ingestion-api/               # Spec 002: API Gateway de Ingesta (Fastify 5 + TS estricto)
-│       ├── src/                     # Arquitectura Hexagonal (domain, application, infrastructure)
-│       ├── scripts/simulate-store.ts# Simulador E2E de tienda (8 escenarios Live y Sandbox)
-│       ├── Dockerfile               # Build multi-etapa optimizado para Cloud Run
-│       └── .env.example             # Variables de entorno de ejemplo
+│   ├── ingestion-api/               # Spec 002: API Gateway de Ingesta (Fastify 5 + TS estricto)
+│   │   ├── src/                     # Arquitectura Hexagonal (domain, application, infrastructure)
+│   │   ├── scripts/simulate-store.ts# Simulador E2E de tienda (8 escenarios Live y Sandbox)
+│   │   ├── Dockerfile               # Build multi-etapa optimizado para Cloud Run
+│   │   └── .env.example             # Variables de entorno de ejemplo
+│   └── async-worker/                # Spec 003: compra del bono, cobro y certificado por correo
+│       ├── src/                     # Misma arquitectura; simuladores de ClimateTrade, Brevo y TRM
+│       ├── scripts/simulate-worker.ts # Simulación de 11 escenarios con PostgreSQL 18
+│       ├── scripts/reprocess-dlq.ts # Reproceso de órdenes en contingencia
+│       ├── Dockerfile
+│       └── .env.example             # Todo en simulador; solo admite preproducción
 ├── apps/
 │   └── admin-dashboard/             # Consola Operativa STA (Next.js App Router + Apple Light Studio)
 │       ├── src/app/                 # 7 pantallas conectadas (Resumen, Comercios, Compensaciones, Facturación, DLQ, Ajustes, Login)
 │       └── stitch-exports/          # Exportaciones HTML originales de Google Stitch
-└── specs/                           # Especificaciones funcionales, planes y tareas (001 y 002)
+└── specs/                           # Especificaciones funcionales, planes y tareas (001 a 003)
 ```
 
 ---
@@ -288,7 +298,21 @@ Para ejecutar la simulación E2E contra tu base de datos local `treetokens_db` (
 npx tsx scripts/simulate-store.ts
 ```
 
-### 3. Ejecutar el Panel Administrativo (`apps/admin-dashboard`)
+### 3. Ejecutar el Worker (`services/async-worker`)
+El worker solo funciona en preproducción y necesita su propia base de datos en el puerto `5433`. Créala con la sección 2 del [quickstart de la spec 003](specs/003-async-worker/quickstart.md).
+
+```bash
+cd services/async-worker
+cp .env.example .env  # Simuladores activados: no compra bonos ni envía correos
+npm install
+npm test              # 213 pruebas; las de integración usan PostgreSQL 18
+npm run simulate      # 11 escenarios de extremo a extremo
+npm run dev           # Procesa las órdenes pendientes cada 5 segundos
+```
+
+Si ya tenías una base de datos de Treetokens, ejecuta otra vez `database/ddl.sql` para agregar las columnas del worker. No borra datos.
+
+### 4. Ejecutar el Panel Administrativo (`apps/admin-dashboard`)
 ```bash
 cd apps/admin-dashboard
 npm install
@@ -301,7 +325,7 @@ npm run dev           # Abre la consola interactiva en http://localhost:3001
 
 | Módulo | Estado | Cobertura / Verificación |
 | :--- | :--- | :--- |
-| **Spec 001 — Base de Datos PostgreSQL 18** (`database/`) | ✅ Completo y endurecido | 10/10 pruebas SQL en `verify.sql` aprobadas |
+| **Spec 001 — Base de Datos PostgreSQL 18** (`database/`) | ✅ Completo y endurecido | 11/11 pruebas SQL en `verify.sql` aprobadas |
 | **Spec 002 — Ingestion API Gateway** (`services/ingestion-api/`) | ✅ Completo y verificado E2E | 56/56 tests Jest (98.8% líneas / 93.78% ramas) + 8/8 E2E |
 | **Consola Operativa Admin** (`apps/admin-dashboard/`) | ✅ Prototipo interactivo (7 pantallas) | `tsc --noEmit` (0 errores, 0 `any`) + `next build` OK |
-| **Spec 003 — Async Worker (ClimateTrade + Brevo)** | ⏳ Pendiente de credenciales finales | A la espera de confirmación de API Key y parámetros de ClimateTrade |
+| **Spec 003 — Async Worker** (`services/async-worker/`) | 🟡 Completo con simuladores; falta la compra real de ensayo | 213/213 tests Jest (98.9% líneas / 92.2% ramas) + 11/11 escenarios. ClimateTrade responde `500` a las compras en preproducción |

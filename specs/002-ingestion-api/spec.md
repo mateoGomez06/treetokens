@@ -127,7 +127,7 @@ Como Ingeniero DevOps / Desarrollador Backend de Saving The Amazon, necesito un 
   - `customer.email`: correo electrónico válido (máximo 255 caracteres).
   - `customer.country`: código de país ISO-3166-1 alpha-2 de 2 caracteres (opcional).
   - Todo campo extra (ej. `items`, `sku`, `cost_merchant_cop`) DEBE rechazarse síncronamente con `400 Bad Request`.
-- **FR-006**: `POST /v1/compensations` DEBE calcular `cost_merchant_cop = merchant.cost_per_offset_cop * bonos_quantity` exclusivamente en el servidor y resolver automáticamente el `project_id` del proyecto activo por defecto en `projects` (`is_active = true`, ordenado determinísticamente por `climatetrade_project_id ASC, created_at ASC`).
+- **FR-006**: `POST /v1/compensations` DEBE calcular `cost_merchant_cop = merchant.cost_per_offset_cop * bonos_quantity` exclusivamente en el servidor y resolver automáticamente el `project_id` del proyecto activo por defecto en `projects` (`is_active = true`, ordenado determinísticamente por `climatetrade_project_id ASC, vintage_year ASC NULLS LAST, created_at ASC`).
 - **FR-007**: `POST /v1/compensations` DEBE implementar idempotencia bicapa sandbox-safe por `(merchant_id, is_test, external_order_id)` y `payload_hash` (`SHA-256` del JSON canónico del payload validado) combinada con Patrón Outbox (`published_at`):
   - Si existe con igual `payload_hash` y `status = 'PENDING'` con `published_at = NULL` → re-publica el evento en `EventPublisher`, marca `published_at` y responde `200 OK` (o `503` si la re-publicación falla).
   - Si existe con igual `payload_hash` y ya fue publicada (`published_at != NULL` o `status != 'PENDING'`) → `200 OK` con el registro existente sin re-publicar.

@@ -14,7 +14,7 @@ Esta guía permite a cualquier integrante del equipo levantar una réplica exact
 database/
 ├── ddl.sql       # Esquema completo: extensión pgcrypto, 5 ENUMs, 7 tablas, triggers, índices y 2 vistas
 ├── seed.sql      # Datos semilla idempotentes (tienda-demo, llaves Live/Sandbox, 2 proyectos, superadmin)
-├── verify.sql    # Suite de 10 pruebas automatizadas en SQL (inmutabilidad, idempotencia, saldo rodante)
+├── verify.sql    # Suite de 11 pruebas automatizadas en SQL (inmutabilidad, idempotencia, saldo rodante)
 └── README.md     # Esta guía paso a paso + Diagrama Entidad-Relación (ERD)
 ```
 
@@ -94,7 +94,7 @@ $PSQL = "C:\Program Files\PostgreSQL\18\bin\psql.exe"
 # 4. Cargar datos semilla (idempotente: se puede re-ejecutar sin duplicar registros)
 & $PSQL -U postgres -h localhost -p 5432 -d treetokens_db -v ON_ERROR_STOP=1 -f database/seed.sql
 
-# 5. Correr suite de verificación automatizada (10 pruebas)
+# 5. Correr suite de verificación automatizada (11 pruebas)
 & $PSQL -U postgres -h localhost -p 5432 -d treetokens_db -v ON_ERROR_STOP=1 -f database/verify.sql
 ```
 
@@ -131,7 +131,7 @@ psql -U postgres -h localhost -p 5432 -d treetokens_db -v ON_ERROR_STOP=1 -f dat
 
 ## 3. Resultado Esperado de la Verificación (`verify.sql`)
 
-Al finalizar el paso de `verify.sql`, debes ver **todas las pruebas en verde** (el script corre dentro de bloques transaccionales y limpia sus propios datos de prueba al terminar):
+Al finalizar el paso de `verify.sql`, debes ver **todas las pruebas en verde** (el script corre en una sola transacción que se revierte al final, así que no deja datos y se puede repetir):
 
 ```text
 ✓ TEST 1 EXITOSO: 7 tablas principales y extensión pgcrypto verificadas.
@@ -143,15 +143,17 @@ Al finalizar el paso de `verify.sql`, debes ver **todas las pruebas en verde** (
 ✓ TEST 7 EXITOSO: ON DELETE RESTRICT impidió exitosamente la eliminación física.
 ✓ TEST 8 EXITOSO: Registro y conciliación asistida en dlq_events verificados.
 ✓ TEST 9 EXITOSO: Hashing criptográfico bcrypt y roles RBAC completados.
-✓ TEST 10 EXITOSO: Vista v_merchant_balance_audit sin discrepancias (discrepancy_cop = 0).
+✓ TEST 11 EXITOSO: Columnas e índice del Worker asíncrono verificados.
 ```
+
+La prueba 10 mide el rendimiento: muestra un plan de ejecución en lugar de un mensaje.
 
 También puedes comprobar manualmente el estado de la BD con:
 ```sql
 SELECT * FROM v_merchant_balance_audit;
 SELECT code, name, cost_per_offset_cop, current_balance_cop, status FROM merchants;
 SELECT api_key, is_test, is_active FROM merchant_api_keys;
-SELECT climatetrade_project_id, name, price_per_ton, price_currency FROM projects;
+SELECT climatetrade_project_id, vintage_year, name, price_per_ton, price_currency, is_active FROM projects;
 ```
 
 ---
@@ -196,7 +198,7 @@ erDiagram
 
     projects {
         uuid id PK
-        integer climatetrade_project_id UK
+        integer climatetrade_project_id "UK(climatetrade_project_id, vintage_year)"
         varchar name
         text description
         varchar region
@@ -251,6 +253,10 @@ erDiagram
         integer retry_count
         text last_error
         timestamptz published_at
+        timestamptz purchase_requested_at
+        integer step_attempts
+        timestamptz next_attempt_at
+        timestamptz locked_until
         timestamptz created_at
         timestamptz updated_at
     }
@@ -294,6 +300,8 @@ erDiagram
 | **Anti-doble cobro por orden** | `uq_ledger_debit_per_order` (índice único parcial) | Garantiza máximo un `DEBIT_OFFSET` por `(merchant_id, reference_id)` aunque haya reintentos desde DLQ. |
 | **Idempotencia Sandbox-Safe (Ley II)** | `uq_merchant_order` en `compensations` | Unicidad por `(merchant_id, is_test, external_order_id)` + `payload_hash` SHA-256. |
 | **Patrón Outbox (Ley III)** | `compensations.published_at` + `idx_compensations_unpublished` | Permite detectar y re-publicar órdenes `PENDING` cuya publicación a Pub/Sub haya fallado transitoriamente. |
+| **Compra única del Worker (Ley II)** | `compensations.purchase_requested_at` y `locked_until` | La reserva impide que dos procesos tomen la misma orden. La marca previa impide repetir una compra cuyo resultado no se conoce. |
+| **Reintentos del Worker (Ley IV)** | `compensations.step_attempts`, `next_attempt_at` + `idx_compensations_worker_due` | Máximo 5 intentos por paso, con esperas crecientes. |
 | **Moneda COP entera** | Columnas `*_cop BIGINT` | Sin centavos (`500` = \$500 COP). Nunca multiplicar por 100. |
 | **Privacidad (Habeas Data)** | Exclusión de `compensation_items` | No se guardan productos ni SKUs del carrito del comprador. |
 | **Auditoría automática** | `v_merchant_balance_audit` y `v_dlq_summary` | Verifica en tiempo real que `discrepancy_cop = 0` y resume incidentes DLQ abiertos. |
@@ -308,8 +316,8 @@ erDiagram
 | **Comercio demo** | `tienda-demo` (`Tienda Demo S.A.S.`) | Tarifa `500` COP/bono, saldo inicial `0`, estado `ACTIVE` |
 | **API Key Producción (demo)** | `sta_live_demo_key_77a90f12c8b34` | `is_test = false` · Secreto local de prueba: `test_secret_key_for_tienda_demo_sta_treetokens` |
 | **API Key Sandbox (demo)** | `sta_test_demo_key_44ef8912d1c99` | `is_test = true` · Secreto local de prueba: `test_sandbox_secret_for_tienda_demo_sta_treetokens` |
-| **Proyecto ClimateTrade 1** | ID `1050` — Gran Resguardo del Vaupés | `18.50 USD / tCO2`, 5.000 tCO2 disponibles |
-| **Proyecto ClimateTrade 2** | ID `1051` — Corredor Biológico Pirá Paraná | `22.00 EUR / tCO2`, 3.200,5 tCO2 disponibles |
+| **Proyecto ClimateTrade (activo)** | ID `774` — REDD+ JIGRANTU, año `2019` | `4.40 USD / tCO2`, sin comisión de plataforma |
+| **Otros años del 774 (inactivos)** | `2020`, `2021`, `2022` | `4.95`, `5.50` y `6.60 USD / tCO2` |
 | **Superadmin inicial** | `admin@savingtheamazon.org` | Rol `SUPERADMIN`, password local: `AdminSTA2026!*` (hash `bcrypt` costo 12 vía `pgcrypto`) |
 
 > **Nota de seguridad**: Estas credenciales semilla son exclusivamente para desarrollo y pruebas locales. En producción los secretos se cifran con Google Cloud KMS y nunca se almacenan en texto plano.

@@ -47,7 +47,7 @@ erDiagram
 
     projects {
         uuid id PK "DEFAULT uuidv7()"
-        integer climatetrade_project_id UK "ClimateTrade external integer ID"
+        integer climatetrade_project_id "UK(climatetrade_project_id, vintage_year)"
         varchar name "Project name"
         text description "Project scope/Amazon biome"
         varchar region "Geographic location"
@@ -91,6 +91,10 @@ erDiagram
         integer retry_count "Worker retry counter (>= 0, default 0)"
         text last_error "Last async processing error"
         timestamptz published_at "Outbox confirmation timestamp (NULL = pending publish)"
+        timestamptz purchase_requested_at "Set before calling ClimateTrade (spec 003)"
+        integer step_attempts "Attempts of the current worker step (>= 0, default 0)"
+        timestamptz next_attempt_at "Earliest time of the next attempt"
+        timestamptz locked_until "Temporary reservation by a worker process"
         timestamptz created_at "clock_timestamp()"
         timestamptz updated_at "clock_timestamp()"
     }
@@ -200,7 +204,9 @@ Cryptographic credentials issued to merchants for HMAC-SHA256 request authentica
 Official certified climate mitigation projects in the Amazon managed by Saving The Amazon and registered in ClimateTrade (aligned with ClimateTrade API Swagger v1).
 - **Constraints**:
   - `id`: `PRIMARY KEY DEFAULT uuidv7()`
-  - `climatetrade_project_id`: `INTEGER UNIQUE NOT NULL`
+  - `climatetrade_project_id`: `INTEGER NOT NULL`
+  - `uq_projects_climatetrade_vintage`: `UNIQUE NULLS NOT DISTINCT (climatetrade_project_id, vintage_year)` (one row per vintage year)
+  - `chk_projects_vintage_year`: `CHECK (is_vintage = (vintage_year IS NOT NULL))`
   - `price_per_ton`: `NUMERIC(10, 2) NOT NULL CHECK (price_per_ton > 0)`
   - `price_currency`: `VARCHAR(3) NOT NULL DEFAULT 'USD' CHECK (price_currency IN ('USD', 'EUR'))`
   - `is_vintage`: `BOOLEAN NOT NULL DEFAULT false`
@@ -236,6 +242,11 @@ Core transactional table registering retail micro-donations and carbon offset ce
   - `retry_count`: `INTEGER NOT NULL DEFAULT 0 CHECK (retry_count >= 0)`
   - `last_error`: `TEXT NULL`
   - `published_at`: `TIMESTAMPTZ NULL` (Patrón Outbox: marca temporal en que la API de Ingesta confirmó la publicación en la cola/Pub/Sub; `NULL` indica pendiente de re-publicación por reintento o Sweeper)
+  - Columnas de control del Worker, agregadas por la spec 003 y explicadas en su [data-model.md](../003-async-worker/data-model.md):
+    - `purchase_requested_at`: `TIMESTAMPTZ NULL`
+    - `step_attempts`: `INTEGER NOT NULL DEFAULT 0 CHECK (step_attempts >= 0)`
+    - `next_attempt_at`: `TIMESTAMPTZ NULL`
+    - `locked_until`: `TIMESTAMPTZ NULL`
 
 ### 3.5 `merchant_ledger`
 Strictly immutable, append-only financial accounting ledger implementing rolling debt (*saldo rodante*) with pessimistic concurrency serialization and anti-double-charge protection.
@@ -283,10 +294,12 @@ Backoffice administrative and merchant portal operators governed by Role-Based A
 ```mermaid
 stateDiagram-v2
     [*] --> PENDING: API Ingestion Gateway (HTTP 202 Accepted)
-    PENDING --> PROCESSING: Async Worker dequeues event from Pub/Sub
-    PROCESSING --> COMPLETED: ClimateTrade certificate issued successfully
+    PENDING --> PROCESSING: Async Worker reserves the order (Pub/Sub notice or sweep)
+    PENDING --> COMPLETED: Sandbox order simulated (is_test)
+    PROCESSING --> COMPLETED: ClimateTrade purchase confirmed and debit booked
     PROCESSING --> FAILED: Exhausted retries (Routed to DLQ)
-    FAILED --> PROCESSING: Operator triggers DLQ replay from Admin Panel
+    FAILED --> PENDING: Operator reprocesses the DLQ event
+    FAILED --> COMPLETED: Operator confirms that the purchase exists
     COMPLETED --> [*]
 ```
 
@@ -297,7 +310,7 @@ stateDiagram-v2
     [*] --> PENDING: Initialized with compensation
     PENDING --> SENT: Brevo SMTP/API returns 200 message_id
     PENDING --> FAILED: Brevo bounce or communication error
-    FAILED --> SENT: Operator / batch worker re-dispatches email
+    FAILED --> PENDING: Operator reprocesses the DLQ event
     SENT --> [*]
 ```
 
@@ -317,6 +330,7 @@ stateDiagram-v2
 | `compensations` | `idx_compensations_status` | `status` (B-Tree) | Worker queue polling / filtering |
 | `compensations` | `idx_compensations_payload_hash` | `payload_hash` (B-Tree) | Idempotency hash verification |
 | `compensations` | `idx_compensations_unpublished` | `created_at ASC WHERE status = 'PENDING' AND published_at IS NULL` (Partial B-Tree) | Outbox Sweeper detection of unpublished PENDING orders |
+| `compensations` | `idx_compensations_worker_due` | `next_attempt_at, created_at WHERE status IN ('PENDING', 'PROCESSING') OR (status = 'COMPLETED' AND email_status = 'PENDING' AND is_test = false)` (Partial B-Tree) | Worker sweep of orders with pending work |
 | `merchant_ledger` | `idx_merchant_ledger_timeline` | `merchant_id, created_at DESC` (B-Tree) | Ledger audit & rolling debt statement generation |
 | `merchant_ledger` | `uq_ledger_debit_per_order` | `merchant_id, reference_id WHERE entry_type = 'DEBIT_OFFSET'` (Partial Unique B-Tree) | Mathematical anti-double-charge guarantee per order |
 | `dlq_events` | `idx_dlq_events_unresolved` | `is_resolved, created_at DESC` (B-Tree) | Operator DLQ dashboard alert query |

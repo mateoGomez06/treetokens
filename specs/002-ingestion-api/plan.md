@@ -232,7 +232,7 @@ se registra un `contentTypeParser` personalizado para `application/json` con `{ 
   SELECT id
   FROM projects
   WHERE is_active = true
-  ORDER BY climatetrade_project_id ASC, created_at ASC
+  ORDER BY climatetrade_project_id ASC, vintage_year ASC NULLS LAST, created_at ASC
   LIMIT 1;
   ```
 - **Búsqueda por Idempotencia / Consulta GET (`PgCompensationRepository`)**:

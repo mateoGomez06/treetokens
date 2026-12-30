@@ -94,14 +94,15 @@ BEGIN
 END $$;
 
 -- ----------------------------------------------------------------------------
--- 3. PROYECTOS ECOLÓGICOS CERTIFICADOS EN LA AMAZONÍA (projects)
+-- 3. PROYECTO CLIMATETRADE 774 - REDD+ JIGRANTU (projects)
+-- ID, años y precios confirmados por ClimateTrade (USD/tCO2, sin comisión de plataforma).
+-- Solo 2019 queda activo: es el año que usa la API para las compensaciones nuevas.
+-- PENDIENTE DE CONFIRMAR con ClimateTrade: región, compra mínima y toneladas disponibles
+-- (se cargan 'Por confirmar', 1 y 0; al re-ejecutar no se sobrescriben los valores ya corregidos).
 -- ----------------------------------------------------------------------------
-
--- Proyecto 1: Gran Resguardo del Vaupés
 INSERT INTO projects (
     climatetrade_project_id,
     name,
-    description,
     region,
     price_per_ton,
     price_currency,
@@ -110,68 +111,25 @@ INSERT INTO projects (
     min_purchase_kg_co2,
     available_tons_co2,
     is_active
-) VALUES (
-    1050,
-    'Reserva Indígena Amazonía Viva - Gran Resguardo del Vaupés',
-    'Proyecto de conservación comunitaria y enriquecimiento forestal con comunidades indígenas Tatuyo y Cubeo en la cuenca del Río Cuduyarí.',
-    'Vaupés, Amazonía Colombiana',
-    18.50,
-    'USD',
-    false,
-    NULL,
-    1,
-    5000.0000,
-    true
-)
-ON CONFLICT (climatetrade_project_id) DO UPDATE
+) VALUES
+    (774, 'REDD+ JIGRANTU Project', 'Por confirmar', 4.40, 'USD', true, 2019, 1, 0, true),
+    (774, 'REDD+ JIGRANTU Project', 'Por confirmar', 4.95, 'USD', true, 2020, 1, 0, false),
+    (774, 'REDD+ JIGRANTU Project', 'Por confirmar', 5.50, 'USD', true, 2021, 1, 0, false),
+    (774, 'REDD+ JIGRANTU Project', 'Por confirmar', 6.60, 'USD', true, 2022, 1, 0, false)
+ON CONFLICT (climatetrade_project_id, vintage_year) DO UPDATE
 SET name = EXCLUDED.name,
-    description = EXCLUDED.description,
     price_per_ton = EXCLUDED.price_per_ton,
     price_currency = EXCLUDED.price_currency,
     is_vintage = EXCLUDED.is_vintage,
-    vintage_year = EXCLUDED.vintage_year,
-    min_purchase_kg_co2 = EXCLUDED.min_purchase_kg_co2,
-    available_tons_co2 = EXCLUDED.available_tons_co2,
     is_active = EXCLUDED.is_active,
     updated_at = clock_timestamp();
 
--- Proyecto 2: Corredor Biológico Pirá Paraná
-INSERT INTO projects (
-    climatetrade_project_id,
-    name,
-    description,
-    region,
-    price_per_ton,
-    price_currency,
-    is_vintage,
-    vintage_year,
-    min_purchase_kg_co2,
-    available_tons_co2,
-    is_active
-) VALUES (
-    1051,
-    'Corredor Biológico y Cultural Pirá Paraná',
-    'Protección de bosque primario tropical y soberanía alimentaria con la Asociación de Capitanes Indígenas del Río Pirá Paraná (ACAIPI).',
-    'Amazonas, Colombia',
-    22.00,
-    'EUR',
-    false,
-    NULL,
-    1,
-    3200.5000,
-    true
-)
-ON CONFLICT (climatetrade_project_id) DO UPDATE
-SET name = EXCLUDED.name,
-    description = EXCLUDED.description,
-    price_per_ton = EXCLUDED.price_per_ton,
-    price_currency = EXCLUDED.price_currency,
-    is_vintage = EXCLUDED.is_vintage,
-    vintage_year = EXCLUDED.vintage_year,
-    min_purchase_kg_co2 = EXCLUDED.min_purchase_kg_co2,
-    available_tons_co2 = EXCLUDED.available_tons_co2,
-    is_active = EXCLUDED.is_active,
-    updated_at = clock_timestamp();
+-- Los proyectos de ejemplo de versiones anteriores se desactivan, no se borran:
+-- pueden tener compensaciones asociadas (ON DELETE RESTRICT).
+UPDATE projects
+SET is_active = false
+WHERE climatetrade_project_id IN (1050, 1051)
+  AND is_active = true;
 
 -- ----------------------------------------------------------------------------
 -- 4. USUARIO ADMINISTRADOR INICIAL (users)

@@ -147,6 +147,10 @@ describe('PostgreSQL Repositories & Pool (Unit with Mock Pool)', () => {
     const repo = new PgCompensationRepository(makeMockPool(queryFn));
 
     await expect(repo.findDefaultActiveProjectId()).resolves.toBe('proj-1');
+    expect(queryFn).toHaveBeenNthCalledWith(
+      1,
+      expect.stringMatching(/is_active = true\s+ORDER BY climatetrade_project_id ASC, vintage_year ASC/),
+    );
     await expect(repo.findDefaultActiveProjectId()).resolves.toBeNull();
     await expect(
       repo.findByIdempotencyKey({ merchantId: 'm-1', isTest: false, externalOrderId: 'NONE' }),

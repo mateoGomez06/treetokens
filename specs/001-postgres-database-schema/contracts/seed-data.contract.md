@@ -33,25 +33,18 @@ The `seed.sql` script provides the canonical baseline environment required for a
 - **Is Active**: `true`
 
 ### 2.3 Certified Ecological Projects (`projects`)
-Must seed two verified Saving The Amazon conservation projects:
+Must seed ClimateTrade project `774` (`'REDD+ JIGRANTU Project'`), one row per vintage year. Prices are USD per tCO2 and exclude the ClimateTrade platform fee.
 
-#### Project 1: Reserva Indígena Amazonía Viva (Vaupés)
-- **ClimateTrade External ID**: `'CT-PRJ-AMZ-001'`
-- **Name**: `'Reserva Indígena Amazonía Viva - Gran Resguardo del Vaupés'`
-- **Description**: `'Proyecto de conservación comunitaria y enriquecimiento forestal con comunidades indígenas Tatuyo y Cubeo en la cuenca del Río Cuduyarí.'`
-- **Region**: `'Vaupés, Amazonía Colombiana'`
-- **Price per Ton EUR**: `18.50` (Decimal precision NUMERIC(10,2))
-- **Available Tons CO2**: `5000.0000` (Decimal precision NUMERIC(12,4))
-- **Is Active**: `true`
+| `vintage_year` | `price_per_ton` | `is_active` |
+| :--- | :--- | :--- |
+| 2019 | `4.40` | `true` |
+| 2020 | `4.95` | `false` |
+| 2021 | `5.50` | `false` |
+| 2022 | `6.60` | `false` |
 
-#### Project 2: Corredor Biológico Pirá Paraná (Amazonas)
-- **ClimateTrade External ID**: `'CT-PRJ-AMZ-002'`
-- **Name**: `'Corredor Biológico y Cultural Pirá Paraná'`
-- **Description**: `'Protección de bosque primario tropical y soberanía alimentaria con la Asociación de Capitanes Indígenas del Río Pirá Paraná (ACAIPI).'`
-- **Region**: `'Amazonas, Colombia'`
-- **Price per Ton EUR**: `22.00`
-- **Available Tons CO2**: `3200.5000`
-- **Is Active**: `true`
+- **Is Vintage**: `true`
+- **Pending confirmation from ClimateTrade** (placeholders): region `'Por confirmar'`, `min_purchase_kg_co2 = 1`, `available_tons_co2 = 0`. Re-running the seed keeps corrected values.
+- Example projects `1050` and `1051` from earlier seeds are deactivated, not deleted.
 
 ### 2.4 Administrative Superuser (`users`)
 - **Email**: `'admin@savingtheamazon.org'`

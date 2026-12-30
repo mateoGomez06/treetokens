@@ -144,7 +144,7 @@ export class PgCompensationRepository implements CompensationRepository {
       SELECT id
       FROM projects
       WHERE is_active = true
-      ORDER BY climatetrade_project_id ASC, created_at ASC
+      ORDER BY climatetrade_project_id ASC, vintage_year ASC NULLS LAST, created_at ASC
       LIMIT 1
     `;
     const result = await this.pool.query<ProjectIdRow>(query);

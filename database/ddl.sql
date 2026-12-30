@@ -100,7 +100,7 @@ COMMENT ON COLUMN merchant_api_keys.is_test IS 'Identificador de entorno: false 
 -- 4.3 Entidad: projects (Catálogo de proyectos certificados en la Amazonía)
 CREATE TABLE IF NOT EXISTS projects (
     id UUID PRIMARY KEY DEFAULT uuidv7(),
-    climatetrade_project_id INTEGER UNIQUE NOT NULL,
+    climatetrade_project_id INTEGER NOT NULL,
     name VARCHAR(255) NOT NULL,
     description TEXT NULL,
     region VARCHAR(100) NOT NULL,
@@ -115,9 +115,19 @@ CREATE TABLE IF NOT EXISTS projects (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp()
 );
 
+-- Un proyecto vintage tiene una fila por año, cada una con su precio.
+-- Se aplica con ALTER para migrar también bases creadas con el UNIQUE anterior de una sola columna.
+ALTER TABLE projects DROP CONSTRAINT IF EXISTS projects_climatetrade_project_id_key;
+ALTER TABLE projects DROP CONSTRAINT IF EXISTS uq_projects_climatetrade_vintage;
+ALTER TABLE projects ADD CONSTRAINT uq_projects_climatetrade_vintage
+    UNIQUE NULLS NOT DISTINCT (climatetrade_project_id, vintage_year);
+ALTER TABLE projects DROP CONSTRAINT IF EXISTS chk_projects_vintage_year;
+ALTER TABLE projects ADD CONSTRAINT chk_projects_vintage_year
+    CHECK (is_vintage = (vintage_year IS NOT NULL));
+
 COMMENT ON TABLE projects IS 'Proyectos certificados de mitigación y conservación de carbono en ClimateTrade vinculados a Saving The Amazon.';
-COMMENT ON COLUMN projects.climatetrade_project_id IS 'Identificador numérico entero del proyecto en el catálogo oficial de ClimateTrade API v1.';
-COMMENT ON COLUMN projects.price_per_ton IS 'Precio por tonelada de CO2 en la divisa configurada (price_currency).';
+COMMENT ON COLUMN projects.climatetrade_project_id IS 'Identificador numérico entero del proyecto en el catálogo oficial de ClimateTrade API v1. Se repite en proyectos vintage: una fila por año.';
+COMMENT ON COLUMN projects.price_per_ton IS 'Precio por tonelada de CO2 en la divisa configurada (price_currency), sin la comisión de plataforma que ClimateTrade suma al importe final.';
 COMMENT ON COLUMN projects.price_currency IS 'Divisa del precio por tonelada en ClimateTrade (USD o EUR).';
 COMMENT ON COLUMN projects.is_vintage IS 'Indica si el proyecto corresponde a un crédito de carbono tipo vintage en ClimateTrade.';
 COMMENT ON COLUMN projects.vintage_year IS 'Año vintage del crédito de carbono cuando is_vintage es true (NULL si no aplica).';
@@ -192,6 +202,18 @@ COMMENT ON COLUMN compensations.climatetrade_cost_currency IS 'Divisa del costo 
 COMMENT ON COLUMN compensations.retry_count IS 'Número acumulado de reintentos ejecutados por el Worker asíncrono sobre esta compensación.';
 COMMENT ON COLUMN compensations.last_error IS 'Último mensaje o detalle de error registrado durante el procesamiento asíncrono.';
 COMMENT ON COLUMN compensations.published_at IS 'Marca temporal UTC en la que la API de Ingesta confirmó la publicación en la cola/Pub/Sub (Patrón Outbox); NULL indica pendiente de re-publicación por reintento o Sweeper.';
+
+-- Control del Worker asíncrono: reserva, reintentos y marca previa a la compra (spec 003).
+-- Se aplica con ALTER para migrar también bases creadas antes del Worker.
+ALTER TABLE compensations ADD COLUMN IF NOT EXISTS purchase_requested_at TIMESTAMPTZ NULL;
+ALTER TABLE compensations ADD COLUMN IF NOT EXISTS step_attempts INTEGER NOT NULL DEFAULT 0 CHECK (step_attempts >= 0);
+ALTER TABLE compensations ADD COLUMN IF NOT EXISTS next_attempt_at TIMESTAMPTZ NULL;
+ALTER TABLE compensations ADD COLUMN IF NOT EXISTS locked_until TIMESTAMPTZ NULL;
+
+COMMENT ON COLUMN compensations.purchase_requested_at IS 'Marca confirmada antes de llamar a ClimateTrade. Con valor y sin climatetrade_tx_id, el resultado de la compra es incierto y no se puede volver a comprar sin comprobar (Ley II).';
+COMMENT ON COLUMN compensations.step_attempts IS 'Intentos del paso actual (compra, certificado o correo). Vuelve a 0 al avanzar de paso.';
+COMMENT ON COLUMN compensations.next_attempt_at IS 'Momento desde el que se puede reintentar la orden; NULL indica que se puede procesar ya.';
+COMMENT ON COLUMN compensations.locked_until IS 'Reserva temporal de la orden por un proceso del Worker; NULL o vencida indica que está libre.';
 
 -- 5.2 Entidad: merchant_ledger (Libro mayor financiero inmutable con saldo rodante)
 CREATE TABLE IF NOT EXISTS merchant_ledger (
@@ -361,6 +383,12 @@ CREATE INDEX IF NOT EXISTS idx_compensations_payload_hash ON compensations(paylo
 CREATE INDEX IF NOT EXISTS idx_compensations_unpublished
     ON compensations (created_at ASC)
     WHERE status = 'PENDING' AND published_at IS NULL;
+
+-- Órdenes que el barrido del Worker puede tomar: pendientes, con reintento vencido o sin correo enviado
+CREATE INDEX IF NOT EXISTS idx_compensations_worker_due
+    ON compensations (next_attempt_at, created_at)
+    WHERE status IN ('PENDING', 'PROCESSING')
+       OR (status = 'COMPLETED' AND email_status = 'PENDING' AND is_test = false);
 
 -- Índices en libro mayor: línea de tiempo (< 10ms) y blindaje anti-doble cobro por orden
 CREATE INDEX IF NOT EXISTS idx_merchant_ledger_timeline ON merchant_ledger(merchant_id, created_at DESC);

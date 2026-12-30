@@ -99,12 +99,12 @@ ORDER BY table_name;
 **Command**:
 ```sql
 SELECT code, name, billing_currency, cost_per_offset_cop, current_balance_cop, status FROM merchants;
-SELECT climatetrade_project_id, name, price_per_ton_eur, available_tons_co2 FROM projects;
+SELECT climatetrade_project_id, vintage_year, name, price_per_ton, price_currency, is_active FROM projects;
 SELECT email, role, is_active FROM users;
 ```
 **Expected Outcome**:
 - Merchant `tienda-demo` exists with `cost_per_offset_cop = 500`, `current_balance_cop = 0` and `status = 'ACTIVE'`.
-- 2 projects present (`CT-PRJ-AMZ-001`, `CT-PRJ-AMZ-002`).
+- Project `774` present with 4 rows (vintage years 2019 to 2022); only 2019 has `is_active = true`.
 - User `admin@savingtheamazon.org` present with `role = 'SUPERADMIN'`.
 
 ---

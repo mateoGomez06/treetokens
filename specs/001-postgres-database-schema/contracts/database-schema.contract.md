@@ -113,61 +113,42 @@ This contract establishes the operational expectations, query patterns, and safe
 
 ## 3. Async Worker Interface Contract
 
-### 3.1 Consumer Requirement: Step-Granular Idempotency Verification
-Before making live outbound HTTP calls to ClimateTrade:
+The current contract lives in spec 003: [data-model.md, section 4](../../003-async-worker/data-model.md). Summary of what the schema expects:
+
+### 3.1 Consumer Requirement: Step-Granular Idempotency
+- The worker reserves the order by setting `locked_until` in an atomic `UPDATE`. An order that is reserved, or whose `next_attempt_at` is in the future, MUST NOT be processed.
+- `purchase_requested_at` MUST be committed before calling ClimateTrade.
+- **Invariant**: If `climatetrade_tx_id` is NOT NULL, the worker MUST skip the purchase.
+- **Invariant**: If `purchase_requested_at` is NOT NULL and `climatetrade_tx_id` is NULL, the outcome is unknown. The worker MUST NOT buy again before confirming that the earlier purchase does not exist.
+
+### 3.2 Consumer Requirement: Purchase Completion & Ledger Insertion (Rolling Debt)
+In a single transaction, with no external calls inside:
 - **Contract SQL**:
   ```sql
-  SELECT 
-      id,
-      status,
-      climatetrade_tx_id,
-      certificate_url,
-      email_status,
-      brevo_message_id
-  FROM compensations
-  WHERE id = :compensation_id;
-  ```
-- **Invariant**: If `climatetrade_tx_id` is NOT NULL, worker MUST skip the ClimateTrade procurement step.
-
-### 3.2 Consumer Requirement: Certificate Completion & Ledger Insertion (Rolling Debt)
-Upon successful response from ClimateTrade:
-- **Contract SQL (Atomic Transaction)**:
-  ```sql
   BEGIN;
-  
-  -- 1. Update compensation status
+
+  -- 1. Complete the compensation. It must affect exactly 1 row.
   UPDATE compensations
   SET status = 'COMPLETED',
       climatetrade_tx_id = :climatetrade_tx_id,
-      certificate_url = :certificate_url,
-      updated_at = clock_timestamp()
-  WHERE id = :compensation_id;
-  
-  -- 2. Insert immutable ledger entry
-  -- Balance update on merchants is handled automatically by trigger trg_sync_merchant_balance
-  INSERT INTO merchant_ledger (
-      merchant_id,
-      entry_type,
-      amount_cop,
-      currency,
-      resulting_balance_cop,
-      reference_id,
-      metadata
-  ) VALUES (
+      certificate_url = :certificate_url
+  WHERE id = :compensation_id
+    AND climatetrade_tx_id IS NULL;
+
+  -- 2. Insert the immutable ledger entry, unless cost_merchant_cop is 0.
+  -- Trigger trg_apply_ledger_entry computes the balance.
+  INSERT INTO merchant_ledger (merchant_id, entry_type, amount_cop, reference_id, metadata)
+  VALUES (
       :merchant_id,
       'DEBIT_OFFSET',
       :cost_merchant_cop,
-      :currency,
-      :new_resulting_balance_cop,
       :compensation_id::text,
-      jsonb_build_object(
-          'climatetrade_tx_id', :climatetrade_tx_id,
-          'kg_co2_offset', :kg_co2_offset
-      )
+      :metadata
   );
-  
+
   COMMIT;
   ```
+- `reference_id` is the compensation id, so `uq_ledger_debit_per_order` rejects a second debit for the same order.
 
 ### 3.3 Consumer Requirement: Monthly Invoice Payment Settlement (Rolling Debt)
 When a merchant settles their monthly invoice:

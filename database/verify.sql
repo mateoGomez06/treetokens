@@ -11,6 +11,9 @@
 SET client_encoding = 'UTF8';
 SET timezone = 'UTC';
 
+-- Toda la suite corre en una transacción que se revierte al final.
+BEGIN;
+
 DO $$
 BEGIN
     RAISE NOTICE '============================================================';
@@ -108,16 +111,26 @@ BEGIN
         RAISE EXCEPTION 'TEST 3 FALLIDO: No se encontró API Key activa Sandbox para tienda-demo.';
     END IF;
 
-    -- Verificar proyectos oficiales (ClimateTrade Swagger v1 IDs enteros 1050 y 1051)
+    -- Verificar proyecto ClimateTrade 774: una fila por año con su precio confirmado
     SELECT COUNT(*) INTO v_project_count
     FROM projects
-    WHERE climatetrade_project_id IN (1050, 1051)
-      AND price_per_ton > 0
-      AND price_currency IN ('USD', 'EUR')
-      AND is_vintage = false
-      AND min_purchase_kg_co2 >= 1;
-    IF v_project_count != 2 THEN
-        RAISE EXCEPTION 'TEST 3 FALLIDO: Se esperaban 2 proyectos ecológicos certificados (1050, 1051) alineados con ClimateTrade, encontrados %', v_project_count;
+    WHERE climatetrade_project_id = 774
+      AND is_vintage = true
+      AND price_currency = 'USD'
+      AND (vintage_year, price_per_ton) IN ((2019, 4.40), (2020, 4.95), (2021, 5.50), (2022, 6.60));
+    IF v_project_count != 4 THEN
+        RAISE EXCEPTION 'TEST 3 FALLIDO: Se esperaban 4 años (2019-2022) del proyecto ClimateTrade 774 con su precio, encontrados %', v_project_count;
+    END IF;
+
+    -- Solo 774/2019 puede estar activo: es el que la API asigna a las compensaciones nuevas
+    SELECT COUNT(*) INTO v_project_count
+    FROM projects
+    WHERE is_active = true
+      AND (climatetrade_project_id, vintage_year) IS DISTINCT FROM (774, 2019);
+    IF v_project_count != 0 OR NOT EXISTS (
+        SELECT 1 FROM projects WHERE climatetrade_project_id = 774 AND vintage_year = 2019 AND is_active = true
+    ) THEN
+        RAISE EXCEPTION 'TEST 3 FALLIDO: El único proyecto activo debe ser ClimateTrade 774 año 2019.';
     END IF;
 
     -- Verificar usuario superadmin
@@ -126,7 +139,7 @@ BEGIN
         RAISE EXCEPTION 'TEST 3 FALLIDO: Usuario superadministrador inicial no encontrado.';
     END IF;
 
-    RAISE NOTICE '✓ TEST 3 EXITOSO: Datos semilla verificados (tarifa COP entera, llaves Live/Sandbox y proyectos ClimateTrade 1050/1051).';
+    RAISE NOTICE '✓ TEST 3 EXITOSO: Datos semilla verificados (tarifa COP entera, llaves Live/Sandbox y proyecto ClimateTrade 774 activo en 2019).';
 END $$;
 
 -- ----------------------------------------------------------------------------
@@ -144,7 +157,7 @@ DECLARE
     v_sandbox_dup_rejected BOOLEAN := false;
 BEGIN
     SELECT id INTO v_merchant_id FROM merchants WHERE code = 'tienda-demo';
-    SELECT id INTO v_project_id FROM projects WHERE climatetrade_project_id = 1050;
+    SELECT id INTO v_project_id FROM projects WHERE climatetrade_project_id = 774 AND vintage_year = 2019;
 
     -- (1) Inserción inicial en Producción (is_test = false) en estado PENDING con fx_rate = NULL y kg_co2_offset = NULL
     INSERT INTO compensations (
@@ -495,6 +508,62 @@ LEFT JOIN merchant_ledger l ON m.id = l.merchant_id
 WHERE m.code = 'tienda-demo'
 ORDER BY l.created_at DESC
 LIMIT 50;
+
+-- ----------------------------------------------------------------------------
+-- TEST 11: COLUMNAS E ÍNDICE DEL WORKER ASÍNCRONO (spec 003 / LEY II / LEY IV)
+-- ----------------------------------------------------------------------------
+DO $$
+DECLARE
+    v_column_count INT;
+    v_compensation RECORD;
+    v_negative_rejected BOOLEAN := false;
+BEGIN
+    SELECT COUNT(*) INTO v_column_count
+    FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'compensations'
+      AND column_name IN ('purchase_requested_at', 'step_attempts', 'next_attempt_at', 'locked_until');
+    IF v_column_count != 4 THEN
+        RAISE EXCEPTION 'TEST 11 FALLIDO: Se esperaban 4 columnas del Worker en compensations, se encontraron %', v_column_count;
+    END IF;
+
+    INSERT INTO compensations (
+        merchant_id, external_order_id, project_id, amount_customer_cop, cost_merchant_cop,
+        customer_email, customer_first_name, customer_last_name, payload_hash, request_payload
+    )
+    SELECT m.id, 'ORD-VERIFY-WORKER', p.id, 500, 500,
+           'test_buyer@treetokens.org', 'María', 'Gómez', 'sample_hash_sha256_worker', '{}'::jsonb
+    FROM merchants m, projects p
+    WHERE m.code = 'tienda-demo' AND p.climatetrade_project_id = 774 AND p.vintage_year = 2019
+    RETURNING * INTO v_compensation;
+
+    IF v_compensation.step_attempts != 0
+        OR v_compensation.purchase_requested_at IS NOT NULL
+        OR v_compensation.next_attempt_at IS NOT NULL
+        OR v_compensation.locked_until IS NOT NULL THEN
+        RAISE EXCEPTION 'TEST 11 FALLIDO: Una orden nueva debe nacer con 0 intentos, sin marca de compra, sin espera y sin reserva.';
+    END IF;
+
+    BEGIN
+        UPDATE compensations SET step_attempts = -1 WHERE id = v_compensation.id;
+    EXCEPTION WHEN check_violation THEN
+        v_negative_rejected := true;
+    END;
+    IF NOT v_negative_rejected THEN
+        RAISE EXCEPTION 'TEST 11 FALLIDO: step_attempts admitió un valor negativo.';
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_indexes WHERE schemaname = 'public' AND indexname = 'idx_compensations_worker_due'
+    ) THEN
+        RAISE EXCEPTION 'TEST 11 FALLIDO: No existe el índice idx_compensations_worker_due.';
+    END IF;
+
+    RAISE NOTICE '✓ TEST 11 EXITOSO: Columnas e índice del Worker asíncrono verificados.';
+END $$;
+
+-- Las órdenes y asientos de esta suite no se conservan: el Worker compraría las órdenes PENDING.
+ROLLBACK;
 
 DO $$
 BEGIN
