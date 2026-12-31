@@ -41,6 +41,18 @@ const INSERT_FAILURES = `
   FROM compensations
   WHERE status = 'FAILED' OR climatetrade_tx_id LIKE 'CT-1%'`;
 
+/** One charge per purchased order. The trigger would take minutes to add them one by one. */
+const INSERT_CHARGES = `
+  ALTER TABLE merchant_ledger DISABLE TRIGGER trg_apply_ledger_entry;
+  INSERT INTO merchant_ledger (merchant_id, entry_type, amount_cop, reference_id, metadata, created_at)
+  SELECT merchant_id, 'DEBIT_OFFSET', cost_merchant_cop, id,
+         jsonb_build_object('external_order_id', external_order_id), created_at
+  FROM compensations
+  WHERE status = 'COMPLETED';
+  UPDATE merchants m
+  SET current_balance_cop = (SELECT sum(amount_cop) FROM merchant_ledger WHERE merchant_id = m.id);
+  ALTER TABLE merchant_ledger ENABLE TRIGGER trg_apply_ledger_entry`;
+
 async function openSession(database: TestDatabase): Promise<string> {
   const userId = await database.createUser({ email: 'carga@example.com', password: 'x' });
   const { token, tokenHash } = createAccessToken();
@@ -70,7 +82,8 @@ async function main(): Promise<void> {
   }
   await database.pool.query(INSERT_ORDERS, [ORDERS]);
   await database.pool.query(INSERT_FAILURES);
-  await database.pool.query('VACUUM ANALYZE compensations, dlq_events');
+  await database.pool.query(INSERT_CHARGES);
+  await database.pool.query('VACUUM ANALYZE compensations, dlq_events, merchant_ledger, merchants');
 
   const cookie = await openSession(database);
   const orders = new PgOrderReader(database.pool);
@@ -101,6 +114,9 @@ async function main(): Promise<void> {
     ],
     ['Contingencia', () => openScreen('/contingencia', 'ORD-1000')],
     ['Contingencia, resueltas', () => openScreen('/contingencia?estado=resueltos', 'Volvió al')],
+    ['Facturación', () => openScreen('/facturacion', 'Ver más antiguas')],
+    ['Facturación, un comercio', () => openScreen('/facturacion?comercio=comercio-7', 'ORD-')],
+    ['Descargar movimientos', () => openScreen('/api/facturacion/export', 'ORD-1;')],
     ['Buscar por número', () => orders.search('ORD-9999', 50)],
     ['Buscar por correo', () => orders.search('comprador50000@example.com', 50)],
     [

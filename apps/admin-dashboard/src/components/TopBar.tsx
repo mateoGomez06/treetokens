@@ -21,7 +21,9 @@ export function TopBar({ months }: TopBarProps) {
   const { mes, ambiente, estado, comercio } = readParams(Object.fromEntries(useSearchParams()));
 
   // An order has its own page: the month and the kind of orders do not apply to it.
-  const hasFilters = pathname === '/' || pathname === '/compensaciones';
+  // Accounts have a month, but no test orders: those are never charged.
+  const hasOrders = pathname === '/' || pathname === '/compensaciones';
+  const hasMonth = hasOrders || pathname === '/facturacion';
   const isTest = ambiente === 'prueba';
   const realHref = panelHref(pathname, { mes, estado, comercio });
   const testHref = panelHref(pathname, { mes, estado, comercio, ambiente: 'prueba' });
@@ -31,28 +33,30 @@ export function TopBar({ months }: TopBarProps) {
     <>
       <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-slate-200/60 bg-canvas/85 px-6 backdrop-blur-xl">
         <StageBadge />
-        {hasFilters && (
+        {hasMonth && (
           <div className="flex items-center gap-2">
-            <div
-              aria-label="Tipo de órdenes"
-              className="flex items-center rounded-full bg-surface-pill p-0.5"
-              role="group"
-            >
-              <Link
-                aria-current={isTest ? undefined : 'true'}
-                className={`${TOGGLE_STYLE} ${isTest ? 'text-ink-secondary hover:text-ink' : 'bg-white font-semibold shadow-pill'}`}
-                href={realHref}
+            {hasOrders && (
+              <div
+                aria-label="Tipo de órdenes"
+                className="flex items-center rounded-full bg-surface-pill p-0.5"
+                role="group"
               >
-                Reales
-              </Link>
-              <Link
-                aria-current={isTest ? 'true' : undefined}
-                className={`${TOGGLE_STYLE} ${isTest ? 'bg-amber-soft font-semibold text-amber-ink shadow-pill' : 'text-ink-secondary hover:text-ink'}`}
-                href={testHref}
-              >
-                Pruebas
-              </Link>
-            </div>
+                <Link
+                  aria-current={isTest ? undefined : 'true'}
+                  className={`${TOGGLE_STYLE} ${isTest ? 'text-ink-secondary hover:text-ink' : 'bg-white font-semibold shadow-pill'}`}
+                  href={realHref}
+                >
+                  Reales
+                </Link>
+                <Link
+                  aria-current={isTest ? 'true' : undefined}
+                  className={`${TOGGLE_STYLE} ${isTest ? 'bg-amber-soft font-semibold text-amber-ink shadow-pill' : 'text-ink-secondary hover:text-ink'}`}
+                  href={testHref}
+                >
+                  Pruebas
+                </Link>
+              </div>
+            )}
             <select
               aria-label="Mes"
               className="h-8 rounded-full border border-slate-200/80 bg-white px-3 text-xs font-medium shadow-pill"
@@ -72,7 +76,7 @@ export function TopBar({ months }: TopBarProps) {
           </div>
         )}
       </header>
-      {hasFilters && isTest && (
+      {hasOrders && isTest && (
         <p className="flex items-center gap-2 border-b border-amber-200/80 bg-amber-50 px-6 py-2 text-xs text-amber-950">
           <FlaskConical aria-hidden="true" className="h-4 w-4 shrink-0 text-amber-700" />
           <span>

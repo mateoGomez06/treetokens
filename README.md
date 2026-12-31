@@ -270,7 +270,7 @@ Treetokens/
 │       └── .env.example             # Todo en simulador; solo admite preproducción
 ├── apps/
 │   └── admin-dashboard/             # Spec 004: panel del equipo de STA (Next.js 16)
-│       ├── src/app/                 # Pantallas con datos reales (acceso, resumen, órdenes y contingencia)
+│       ├── src/app/                 # Pantallas con datos reales (acceso, resumen, órdenes, facturación y contingencia)
 │       ├── src/server/              # Consultas, permisos y sesiones; nunca llega al navegador
 │       ├── src/prototype/           # Pantallas aún sin conectar; no forman parte de la aplicación
 │       └── stitch-exports/          # Exportaciones HTML originales de Google Stitch
@@ -319,8 +319,8 @@ cd apps/admin-dashboard
 cp .env.example .env.local  # Correos simulados: el enlace de contraseña aparece en la consola
 npm install
 npm run dev           # Abre el panel en http://localhost:3001
-npm run test:coverage # 182 pruebas; las de integración usan PostgreSQL 18
-npm run test:e2e      # 30 pruebas en Chrome, con el worker real y simuladores
+npm run test:coverage # 247 pruebas; las de integración usan PostgreSQL 18
+npm run test:e2e      # 38 pruebas en Chrome, con el worker real y simuladores
 ```
 
 El botón Reintentar necesita el worker encendido (paso 3). Usa la misma base de datos (puerto `5433`), con `database/ddl.sql` ejecutado otra vez. La cuenta inicial está en la sección 6 de [`database/README.md`](database/README.md).
@@ -334,4 +334,4 @@ El botón Reintentar necesita el worker encendido (paso 3). Usa la misma base de
 | **Spec 001 — Base de Datos PostgreSQL 18** (`database/`) | ✅ Completo y endurecido | 12/12 pruebas SQL en `verify.sql` aprobadas |
 | **Spec 002 — Ingestion API Gateway** (`services/ingestion-api/`) | ✅ Completo y verificado E2E | 56/56 tests Jest (98.8% líneas / 93.78% ramas) + 8/8 E2E |
 | **Spec 003 — Async Worker** (`services/async-worker/`) | 🟡 Completo con simuladores; falta la compra real de ensayo | 228/228 tests Jest (98.9% líneas / 92.8% ramas) + 11/11 escenarios. ClimateTrade responde `500` a las compras en preproducción |
-| **Spec 004 — Panel de STA** (`apps/admin-dashboard/`) | 🟡 Entregas 1 y 2 de 4: acceso, resumen, órdenes y contingencia con datos reales | 182/182 tests Jest (99.6% líneas / 93.2% ramas) + 30/30 en Chrome. Con 100.000 órdenes, ninguna pantalla pasó de 0,7 s |
+| **Spec 004 — Panel de STA** (`apps/admin-dashboard/`) | 🟡 Entregas 1 a 3 de 4: acceso, resumen, órdenes, contingencia y facturación con datos reales | 247/247 tests Jest (99.7% líneas / 94.2% ramas) + 38/38 en Chrome. Con 100.000 órdenes, ninguna pantalla pasó de 0,7 s |

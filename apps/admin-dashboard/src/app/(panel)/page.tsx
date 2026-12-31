@@ -139,7 +139,12 @@ export default async function SummaryPage({ searchParams }: PageProps<'/'>) {
             <ul className="divide-y divide-slate-100 px-5">
               {accounts.topDebtors.map(({ code, name, balanceCop }) => (
                 <li className="flex items-center justify-between gap-3 py-2.5 text-xs" key={code}>
-                  <span className="truncate font-medium">{name}</span>
+                  <Link
+                    className="truncate font-medium hover:underline"
+                    href={panelHref('/facturacion', { mes, comercio: code })}
+                  >
+                    {name}
+                  </Link>
                   <span className="font-semibold tabular-nums">{formatCop(balanceCop)}</span>
                 </li>
               ))}

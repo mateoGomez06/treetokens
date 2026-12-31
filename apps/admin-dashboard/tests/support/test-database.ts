@@ -40,6 +40,14 @@ export interface NewFailure {
   readonly createdAt?: string;
 }
 
+export interface NewMovement {
+  readonly type: 'DEBIT_OFFSET' | 'CREDIT_PAYMENT' | 'ADJUSTMENT';
+  readonly amountCop: number;
+  readonly reference?: string;
+  readonly metadata?: Readonly<Record<string, string>>;
+  readonly createdAt?: string;
+}
+
 export interface NewUser {
   readonly email: string;
   readonly password: string;
@@ -197,11 +205,30 @@ export class TestDatabase {
   }
 
   public async addDebt(merchantId: string, amountCop: number): Promise<void> {
-    await this.pool.query(
-      `INSERT INTO merchant_ledger (merchant_id, entry_type, amount_cop, reference_id)
-       VALUES ($1, 'DEBIT_OFFSET', $2, $3)`,
-      [merchantId, amountCop, randomUUID()],
+    await this.addMovement(merchantId, { type: 'DEBIT_OFFSET', amountCop });
+  }
+
+  public async addMovement(merchantId: string, movement: NewMovement): Promise<string> {
+    return this.insert(
+      `INSERT INTO merchant_ledger (
+         merchant_id, entry_type, amount_cop, reference_id, metadata, created_at
+       )
+       VALUES ($1, $2, $3, $4, $5::jsonb, $6) RETURNING id`,
+      [
+        merchantId,
+        movement.type,
+        movement.amountCop,
+        movement.reference ?? randomUUID(),
+        movement.metadata === undefined ? null : JSON.stringify(movement.metadata),
+        movement.createdAt ?? new Date().toISOString(),
+      ],
     );
+  }
+
+  /** The ledger refuses to delete, but a test database can be emptied whole. */
+  public async clearLedger(): Promise<void> {
+    await this.pool.query('TRUNCATE merchant_ledger, admin_audit_log');
+    await this.pool.query('UPDATE merchants SET current_balance_cop = 0');
   }
 
   public async count(table: string, where = 'true', values: unknown[] = []): Promise<number> {

@@ -79,6 +79,8 @@ Recuperar la contraseña funciona aunque la cuenta esté bloqueada, como recomie
 
 **Rationale**: Comprobar antes de insertar no basta: dos envíos simultáneos pasarían ambos la comprobación. Como los movimientos no se pueden borrar, el duplicado lo debe impedir la base de datos.
 
+**Cómo se registra**: el panel bloquea la fila del comercio, busca la referencia, comprueba el saldo e inserta, todo en una transacción. No se usa `ON CONFLICT DO NOTHING`: el disparador que calcula el saldo corre antes de detectar el conflicto y lo cambiaría sin dejar movimiento.
+
 ---
 
 ## 8. Cálculo del estado de cuenta mensual

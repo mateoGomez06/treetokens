@@ -111,6 +111,6 @@ export interface OrderReader {
   search(text: string, limit: number): Promise<OrderPage>;
   findById(id: string): Promise<OrderDetail | null>;
   listMerchants(): Promise<readonly MerchantOption[]>;
-  /** Null when there are no orders yet. */
-  firstOrderDate(): Promise<Date | null>;
+  /** First order or movement of an account. Null when there are none yet. */
+  firstActivityDate(): Promise<Date | null>;
 }

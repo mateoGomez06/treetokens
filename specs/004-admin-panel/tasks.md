@@ -12,7 +12,7 @@
 |---|---|---|---|
 | 1. Entrar y ver las órdenes | US1, US2 | 1 a 4 | Lista |
 | 2. Resolver órdenes con error | US3 | 5 | Lista |
-| 3. Deudas y pagos | US4 | 6 | Pendiente |
+| 3. Deudas y pagos | US4 | 6 | Lista |
 | 4. Comercios, usuarios y proyecto | US5, US6 | 7 y 8 | Pendiente |
 
 ## Format: `[ID] [P?] [Story] Description`
@@ -107,11 +107,13 @@ Las rutas sin carpeta inicial están dentro de `apps/admin-dashboard/`.
 
 **Independent Test**: Registrar un pago y comprobar que el saldo baja exactamente ese valor.
 
-- [ ] T037 [US4] Crear el estado de cuenta mensual y los movimientos en `src/server/`
-- [ ] T038 [US4] Crear el registro de pagos y ajustes, con su registro de cambios, en `src/server/`
-- [ ] T039 [US4] Conectar `src/app/(panel)/facturacion/` y borrar su prototipo
-- [ ] T040 [US4] Crear la descarga CSV en `src/app/api/facturacion/export/route.ts`
-- [ ] T041 [US4] Probar 50 pagos iguales en paralelo y la suma del CSV en `tests/integration/` y `tests/e2e/`
+- [X] T037 [US4] Crear el estado de cuenta mensual y los movimientos en `src/server/`
+- [X] T038 [US4] Crear el registro de pagos y ajustes, con su registro de cambios, en `src/server/`
+- [X] T039 [US4] Conectar `src/app/(panel)/facturacion/` y borrar su prototipo
+- [X] T040 [US4] Crear la descarga CSV en `src/app/api/facturacion/export/route.ts`
+- [X] T041 [US4] Probar 50 pagos iguales en paralelo y la suma del CSV en `tests/integration/` y `tests/e2e/`
+
+**Checkpoint**: Entrega 3 lista para que STA la revise.
 
 ---
 

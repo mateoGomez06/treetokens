@@ -11,6 +11,9 @@ export interface Staff {
 
 const PERMISSIONS = {
   'orders.view': ['SUPERADMIN', 'STA_OPERATOR'],
+  'billing.view': ['SUPERADMIN', 'STA_OPERATOR'],
+  'billing.pay': ['SUPERADMIN', 'STA_OPERATOR'],
+  'billing.adjust': ['SUPERADMIN'],
   'failures.view': ['SUPERADMIN', 'STA_OPERATOR'],
   'failures.resolve': ['SUPERADMIN', 'STA_OPERATOR'],
 } as const satisfies Record<string, readonly StaffRole[]>;

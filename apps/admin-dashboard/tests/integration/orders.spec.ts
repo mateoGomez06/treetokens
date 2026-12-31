@@ -246,14 +246,15 @@ describe('Orders shown in the panel', () => {
   });
 
   it('finds the first order, real or test, to know which months to offer', async () => {
-    expect(await orders.firstOrderDate()).toBeNull();
+    await database.clearLedger();
+    expect(await orders.firstActivityDate()).toBeNull();
     await database.createOrder('tienda-demo', { createdAt: IN_DECEMBER });
     await database.createOrder('tienda-demo', {
       isTest: true,
       createdAt: '2026-10-05T12:00:00.000Z',
     });
 
-    expect(await orders.firstOrderDate()).toEqual(new Date('2026-10-05T12:00:00.000Z'));
+    expect(await orders.firstActivityDate()).toEqual(new Date('2026-10-05T12:00:00.000Z'));
   });
 
   it('lists the merchants by name', async () => {

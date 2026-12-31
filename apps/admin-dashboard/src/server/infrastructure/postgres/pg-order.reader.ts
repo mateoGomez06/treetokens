@@ -308,12 +308,13 @@ export class PgOrderReader implements OrderReader {
     return result.rows;
   }
 
-  public async firstOrderDate(): Promise<Date | null> {
-    // One index lookup per environment. A plain `min(created_at)` would read the whole table.
+  public async firstActivityDate(): Promise<Date | null> {
+    // One index lookup per source. A plain `min(created_at)` would read the whole table.
     const result = await this.pool.query<{ first_date: Date | null }>(`
       SELECT least(
         (SELECT created_at FROM compensations WHERE NOT is_test ORDER BY created_at, id LIMIT 1),
-        (SELECT created_at FROM compensations WHERE is_test ORDER BY created_at, id LIMIT 1)
+        (SELECT created_at FROM compensations WHERE is_test ORDER BY created_at, id LIMIT 1),
+        (SELECT created_at FROM merchant_ledger ORDER BY created_at, id LIMIT 1)
       ) AS first_date
     `);
     return onlyRow(result.rows).first_date;

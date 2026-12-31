@@ -48,7 +48,7 @@ export async function loadShell(): Promise<{
   const { orders, failures } = getContainer();
   const latest = currentMonth(new Date());
   const [firstDate, pending] = await Promise.all([
-    orders.firstOrderDate(),
+    orders.firstActivityDate(),
     failures.countPending(),
   ]);
   const first = firstDate === null ? latest : currentMonth(firstDate);

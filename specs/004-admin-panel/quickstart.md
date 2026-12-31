@@ -4,7 +4,7 @@
 
 Guía para comprobar que el panel funciona de punta a punta. Los comandos son para PowerShell, desde la raíz del repositorio.
 
-Hoy están listas las **entregas 1 y 2** ([tasks.md](tasks.md)): recorridos 1 a 6. Los demás se activan con las entregas siguientes.
+Hoy están listas las **entregas 1 a 3** ([tasks.md](tasks.md)): recorridos 1 a 8. Los demás se activan con las entregas siguientes.
 
 ---
 

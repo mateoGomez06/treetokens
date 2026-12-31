@@ -30,11 +30,11 @@ Sin sesión, toda pantalla lleva a `/login`. Con sesión pero sin permiso, muest
 
 | Ruta | Uso | Respuesta |
 |---|---|---|
-| `GET /api/facturacion/export?mes=&comercio=` | Descargar movimientos | `200` CSV; `401` sin sesión |
+| `GET /api/facturacion/export?mes=&comercio=` | Descargar movimientos | `200` CSV; `401` sin sesión; `503` si no se pudo preparar |
 | `POST /api/actividad` | Avisar que la persona sigue usando el panel | `204` siempre |
 | `GET /api/health` | Estado del servicio, sin datos | `200` o `503` |
 
-**CSV**: `Fecha;Comercio;Tipo;Referencia;Cobro COP;Pago COP;Motivo;Registrado por`, en UTF-8 con BOM y hora de Colombia.
+**CSV**: `Fecha;Comercio;Tipo;Referencia;Cobro COP;Pago COP;Motivo;Registrado por`, en UTF-8 con BOM y hora de Colombia, del más antiguo al más reciente. En los cobros, la referencia es el número de la orden. Un ajuste va en la columna `Cobro COP` si sube la deuda y en `Pago COP` si la baja.
 
 ---
 
@@ -52,8 +52,8 @@ Todas comprueban sesión y permiso, validan con Zod (`strictObject`) y guardan e
 | `reprocessDlqEvent` | evento, resultado de la compra | Ambos | Sección 4 | `dlq.reprocessed` (lo escribe el worker) |
 | `reprocessPending` | — | Ambos | — | Uno por evento |
 | `closeDlqEvent` | evento, motivo (10 a 500 caracteres) | Ambos | `ALREADY_RESOLVED` | `dlq.closed` |
-| `registerPayment` | comercio, valor, referencia | Ambos | `DUPLICATE_REFERENCE` (incluye el pago existente) | `ledger.payment` |
-| `registerAdjustment` | comercio, valor, sentido, motivo, referencia del formulario | `SUPERADMIN` | `DUPLICATE_REFERENCE` | `ledger.adjustment` |
+| `registerPayment` | comercio, valor, referencia | Ambos | `DUPLICATE_REFERENCE` (incluye el pago existente), `EXCEEDS_DEBT` | `ledger.payment` |
+| `registerAdjustment` | comercio, valor, sentido, motivo, referencia del formulario | `SUPERADMIN` | `DUPLICATE_REFERENCE`, `EXCEEDS_DEBT` | `ledger.adjustment` |
 | `setMerchantStatus` | comercio, estado visto, estado nuevo | Ambos | `STALE_DATA` | `merchant.status` |
 | `createMerchant` | código, nombre, correo, tarifa | `SUPERADMIN` | `CODE_TAKEN` | `merchant.created` |
 | `updateMerchant` | comercio, valores vistos y nuevos | `SUPERADMIN` | `STALE_DATA` | `merchant.updated` |
@@ -71,7 +71,9 @@ Todas comprueban sesión y permiso, validan con Zod (`strictObject`) y guardan e
 - `closeDlqEvent` deja la orden como estaba. El motivo queda en `dlq_events.resolution_note`; el registro de cambios solo guarda el identificador de la orden, porque el motivo lo escribe una persona y podría nombrar a un comprador.
 - `createMerchant` y `renewApiKey` devuelven el secreto una sola vez. La respuesta no se guarda en caché ni en registros.
 - `updateUser`: cualquier cambio de rol o estado cierra las sesiones de esa cuenta.
-- Un pago mayor que la deuda exige una confirmación adicional en el formulario.
+- Un pago o ajuste que baja la deuda por debajo de cero exige una confirmación adicional en el formulario. El servidor lo comprueba con el saldo del momento: si cambió y falta esa confirmación, responde `EXCEEDS_DEBT` y no registra nada.
+- El registro de cambios de un pago o ajuste guarda comercio, sentido, valor y saldo antes y después. La referencia y el motivo quedan solo en el movimiento, porque los escribe una persona.
+- Si se corta la conexión al registrar, el formulario conserva los datos. Enviarlo otra vez no duplica el movimiento, porque lleva la misma referencia.
 
 **Llaves**: `sta_live_<código>_<24 hex>` o `sta_test_<código>_<24 hex>`, con el código limitado a 10 letras o números. Secreto: `sk_live_<64 hex>` o `sk_test_<64 hex>`.
 

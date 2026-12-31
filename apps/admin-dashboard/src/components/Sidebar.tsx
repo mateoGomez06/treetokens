@@ -1,6 +1,6 @@
 'use client';
 
-import { AlertTriangle, LayoutDashboard, LogOut, Trees } from 'lucide-react';
+import { AlertTriangle, LayoutDashboard, LogOut, ReceiptText, Trees } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 
@@ -14,6 +14,7 @@ import { BrandLogo } from './BrandLogo';
 const NAV_ITEMS = [
   { href: '/', label: 'Resumen', icon: LayoutDashboard },
   { href: '/compensaciones', label: 'Compensaciones', icon: Trees },
+  { href: '/facturacion', label: 'Facturación', icon: ReceiptText },
   { href: '/contingencia', label: 'Contingencia', icon: AlertTriangle },
 ] as const;
 

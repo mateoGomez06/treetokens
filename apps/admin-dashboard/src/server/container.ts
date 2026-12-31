@@ -4,6 +4,7 @@ import type { Pool } from 'pg';
 
 import type { AccountRepository } from './application/ports/account.repository';
 import type { FailureRepository } from './application/ports/failure.repository';
+import type { LedgerRepository } from './application/ports/ledger.repository';
 import type { OrderReader } from './application/ports/order.reader';
 import { ReprocessFailuresUseCase } from './application/use-cases/reprocess-failures.use-case';
 import { RequestPasswordLinkUseCase } from './application/use-cases/request-password-link.use-case';
@@ -14,6 +15,7 @@ import { BrevoAccountMailer, ConsoleAccountMailer } from './infrastructure/email
 import { createDatabasePool } from './infrastructure/postgres/database';
 import { PgAccountRepository } from './infrastructure/postgres/pg-account.repository';
 import { PgFailureRepository } from './infrastructure/postgres/pg-failure.repository';
+import { PgLedgerRepository } from './infrastructure/postgres/pg-ledger.repository';
 import { PgOrderReader } from './infrastructure/postgres/pg-order.reader';
 import { BcryptPasswordHasher } from './infrastructure/security/bcrypt-password-hasher';
 import { HttpWorkerClient } from './infrastructure/worker/http-worker-client';
@@ -24,6 +26,7 @@ export interface Container {
   readonly accounts: AccountRepository;
   readonly orders: OrderReader;
   readonly failures: FailureRepository;
+  readonly ledger: LedgerRepository;
   readonly reprocessFailures: ReprocessFailuresUseCase;
   readonly signIn: SignInUseCase;
   readonly requestPasswordLink: RequestPasswordLinkUseCase;
@@ -52,6 +55,7 @@ function createContainer(): Container {
     accounts,
     orders: new PgOrderReader(pool),
     failures,
+    ledger: new PgLedgerRepository(pool),
     reprocessFailures: new ReprocessFailuresUseCase(failures, worker),
     signIn: new SignInUseCase(accounts, hasher, clock),
     requestPasswordLink: new RequestPasswordLinkUseCase(

@@ -1,7 +1,9 @@
 import * as access from '@/server/actions/access.actions';
+import * as billing from '@/server/actions/billing.actions';
 import * as failures from '@/server/actions/failures.actions';
 import * as orders from '@/server/actions/orders.actions';
 import { getContainer } from '@/server/container';
+import * as billingQueries from '@/server/queries/billing.query';
 import * as failureQueries from '@/server/queries/failures.query';
 import * as queries from '@/server/queries/orders.query';
 import * as session from '@/server/session';
@@ -10,6 +12,7 @@ import { TestDatabase } from '../support/test-database';
 
 const PASSWORD = 'una frase larga de prueba';
 const OPERATOR = 'operador@example.com';
+const ADMIN = 'administradora@example.com';
 
 /** What the browser would hold. */
 const cookieJar = new Map<string, string>();
@@ -92,8 +95,15 @@ describe('What the browser can call', () => {
       ['a retry', () => failures.reprocessDlqEvent(formOf({}))],
       ['the retry of all', () => failures.reprocessPending()],
       ['closing a failure', () => failures.closeDlqEvent(formOf({}))],
+      ['the accounts', () => billingQueries.loadBilling({})],
+      ['a payment', () => billing.registerPayment(formOf({}))],
+      ['an adjustment', () => billing.registerAdjustment(formOf({}))],
     ])('%s sends the person to the sign-in page', async (_case, call) => {
       await expect(call()).rejects.toThrow('REDIRECT /login');
+    });
+
+    it('the file of movements is not prepared', async () => {
+      expect(await billingQueries.exportMovements({})).toBeNull();
     });
 
     it.each(['', 'inventada', 'A'.repeat(43)])("the cookie '%s' opens nothing", async (value) => {
@@ -455,6 +465,136 @@ describe('What the browser can call', () => {
       for (const { kind, message } of answers) {
         expect([kind, message]).toEqual(['ERROR', expect.stringContaining('conectar')]);
       }
+    });
+  });
+
+  describe('billing, with a session', () => {
+    let merchantId: string;
+
+    const payment = (changes: Readonly<Record<string, string>> = {}): FormData =>
+      formOf({ comercio: merchantId, valor: '60.000', referencia: ' BANCO  1 ', ...changes });
+
+    const adjustment = (changes: Readonly<Record<string, string>> = {}): FormData =>
+      formOf({
+        comercio: merchantId,
+        valor: '10.000',
+        sentido: 'DEBIT',
+        motivo: 'Cobro que faltaba',
+        referencia: '3f0c9a52-6f0e-4b1c-9b53-0d6a3a3a1f10',
+        ...changes,
+      });
+
+    beforeAll(async () => {
+      merchantId = await database.createMerchant('cuenta', 'Cuenta S.A.S.');
+    });
+
+    beforeEach(async () => {
+      await database.clearLedger();
+      await database.addDebt(merchantId, 100_000);
+      await database.createUser({ email: ADMIN, password: PASSWORD, role: 'SUPERADMIN' });
+      await expect(signInAs()).rejects.toThrow('REDIRECT /');
+    });
+
+    afterEach(() => jest.restoreAllMocks());
+
+    it('shows every account, and filters by merchant', async () => {
+      const all = await billingQueries.loadBilling({});
+      const one = await billingQueries.loadBilling({ comercio: 'cuenta' });
+
+      expect(all.statements).toHaveLength(all.accounts.length);
+      expect(one.statements).toMatchObject([{ code: 'cuenta', closingCop: 100_000 }]);
+      expect(one.accounts).toHaveLength(all.accounts.length);
+      expect(one.page.entries).toHaveLength(1);
+      expect(one.canAdjust).toBe(false);
+    });
+
+    it('prepares the file with a safe name', async () => {
+      const file = await billingQueries.exportMovements({ mes: '2026-10', comercio: 'a"b' });
+
+      expect(file?.fileName).toBe('movimientos-2026-10-a_b.csv');
+      const month = await billingQueries.exportMovements({});
+      expect(month?.fileName).toMatch(/^movimientos-20\d{2}-\d{2}\.csv$/);
+      expect(month?.content).toContain('Cuenta S.A.S.;Cobro;');
+    });
+
+    it('registers a payment and explains the repeated one', async () => {
+      expect(await billing.registerPayment(payment())).toEqual({
+        kind: 'DONE',
+        message: 'Pago de $60.000 registrado. Saldo de Cuenta S.A.S.: $40.000.',
+      });
+
+      const repeated = await billing.registerPayment(payment({ referencia: 'banco 1' }));
+      expect(repeated.kind).toBe('ERROR');
+      expect(repeated.message).toMatch(
+        /^La referencia BANCO 1 ya está registrada para Cuenta S\.A\.S\.: \$60\.000, el .+, por operador@example\.com\. No se registró otra vez\.$/,
+      );
+    });
+
+    it('asks again when the payment is above the debt', async () => {
+      const above = { valor: '150.000' };
+
+      expect(await billing.registerPayment(payment(above))).toMatchObject({
+        kind: 'ERROR',
+        message: expect.stringContaining('ahora es $100.000'),
+      });
+      expect(await billing.registerPayment(payment({ ...above, aFavor: 'si' }))).toEqual({
+        kind: 'DONE',
+        message: 'Pago de $150.000 registrado. Saldo de Cuenta S.A.S.: $50.000 a favor.',
+      });
+    });
+
+    it.each([
+      [{ comercio: '' }, 'Elige el comercio.'],
+      [{ comercio: '01900000-0000-7000-8000-000000000000' }, 'Ese comercio ya no existe.'],
+      [{ valor: '60,5' }, 'Escribe el valor en pesos enteros, por ejemplo 60.000.'],
+      [{ valor: '0' }, 'Escribe el valor en pesos enteros, por ejemplo 60.000.'],
+      [{ referencia: '  ' }, 'Escribe la referencia del pago.'],
+      [{ referencia: 'x'.repeat(101) }, 'La referencia es demasiado larga.'],
+      [{ referencia: 'a\u0000b' }, 'La referencia tiene caracteres que no se pueden guardar.'],
+    ])('explains the wrong payment %j', async (changes, message) => {
+      expect(await billing.registerPayment(payment(changes))).toEqual({ kind: 'ERROR', message });
+    });
+
+    it('refuses fields it does not know', async () => {
+      const form = payment({ registered_by: 'otra persona' });
+
+      expect((await billing.registerPayment(form)).kind).toBe('ERROR');
+      expect(await database.count('merchant_ledger')).toBe(1);
+    });
+
+    it('does not let an operator adjust an account', async () => {
+      await expect(billing.registerAdjustment(adjustment())).rejects.toThrow('billing.adjust');
+
+      expect(await database.count('merchant_ledger')).toBe(1);
+    });
+
+    it('lets an administrator adjust it, with a reason and once', async () => {
+      await expect(signInAs(ADMIN)).rejects.toThrow('REDIRECT /');
+      const adjust = async (changes?: Readonly<Record<string, string>>) =>
+        billing.registerAdjustment(adjustment(changes));
+
+      expect((await billingQueries.loadBilling({})).canAdjust).toBe(true);
+      expect((await adjust({ motivo: 'corto' })).message).toMatch(/al menos 10 caracteres/);
+      expect((await adjust({ sentido: 'otro' })).message).toMatch(/sube o baja/);
+      expect((await adjust({ referencia: 'x' })).message).toMatch(/ábrelo de nuevo/);
+      expect(await adjust()).toEqual({
+        kind: 'DONE',
+        message: 'Ajuste de $10.000 registrado. Saldo de Cuenta S.A.S.: $110.000.',
+      });
+      expect((await adjust()).message).toMatch(/^Este ajuste ya está registrado/);
+    });
+
+    it('explains a database failure without saying that it was registered', async () => {
+      const logged = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+      jest
+        .spyOn(getContainer().ledger, 'register')
+        .mockRejectedValueOnce(new Error('connection refused'));
+
+      expect(await billing.registerPayment(payment())).toMatchObject({
+        kind: 'ERROR',
+        message: expect.stringContaining('antes de repetir'),
+      });
+      expect(JSON.stringify(logged.mock.calls)).not.toContain('BANCO');
     });
   });
 });
