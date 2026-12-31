@@ -116,6 +116,7 @@ async function main(): Promise<void> {
     ['Contingencia, resueltas', () => openScreen('/contingencia?estado=resueltos', 'Volvió al')],
     ['Facturación', () => openScreen('/facturacion', 'Ver más antiguas')],
     ['Facturación, un comercio', () => openScreen('/facturacion?comercio=comercio-7', 'ORD-')],
+    ['Comercios', () => openScreen('/comercios', 'Comercio 30')],
     ['Descargar movimientos', () => openScreen('/api/facturacion/export', 'ORD-1;')],
     ['Buscar por número', () => orders.search('ORD-9999', 50)],
     ['Buscar por correo', () => orders.search('comprador50000@example.com', 50)],

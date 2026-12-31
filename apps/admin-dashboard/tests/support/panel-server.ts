@@ -2,6 +2,8 @@ import { type ChildProcess, spawn, type SpawnOptions } from 'node:child_process'
 import { cpSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { TEST_ENCRYPTION_KEY } from './api-server';
+
 const BUILD_DIR = join(__dirname, '../../.next');
 const SERVER_DIR = join(BUILD_DIR, 'standalone');
 
@@ -30,6 +32,8 @@ export function startPanelServer(options: PanelServerOptions): ChildProcess {
       WORKER_BASE_URL: options.workerUrl ?? 'http://localhost:8081',
       WORKER_AUTH: 'none',
       EMAIL_PROVIDER: 'mock',
+      SECRETS_PROVIDER: 'local',
+      LOCAL_ENCRYPTION_KEY: TEST_ENCRYPTION_KEY,
     },
   });
 }

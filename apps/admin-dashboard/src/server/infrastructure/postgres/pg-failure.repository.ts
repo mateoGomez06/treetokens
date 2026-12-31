@@ -13,6 +13,7 @@ import type {
 } from '../../application/ports/failure.repository';
 import { toFailureCause } from '../../domain/failure-cause';
 import { describeStep, type FailureAction } from '../../domain/failure-state';
+import { recordChange } from './change-log';
 import { runInTransaction } from './database';
 import { exactTimeSql, onlyRow, takePage, toNumber } from './rows';
 
@@ -219,11 +220,13 @@ export class PgFailureRepository implements FailureRepository {
         return false;
       }
       // The reason stays in the event: a person wrote it and it could name a buyer.
-      await client.query(
-        `INSERT INTO admin_audit_log (user_id, action, entity_type, entity_id, changes)
-         VALUES ($1, 'dlq.closed', 'dlq_event', $2, $3::jsonb)`,
-        [userId, failureId, JSON.stringify({ compensation_id: row.order_id })],
-      );
+      await recordChange(client, {
+        userId,
+        action: 'dlq.closed',
+        entityType: 'dlq_event',
+        entityId: failureId,
+        changes: { compensation_id: row.order_id },
+      });
       return true;
     });
   }

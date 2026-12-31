@@ -5,7 +5,11 @@ import type { Pool } from 'pg';
 import type { AccountRepository } from './application/ports/account.repository';
 import type { FailureRepository } from './application/ports/failure.repository';
 import type { LedgerRepository } from './application/ports/ledger.repository';
+import type { MerchantRepository } from './application/ports/merchant.repository';
 import type { OrderReader } from './application/ports/order.reader';
+import type { SecretEncryptor } from './application/ports/secret-encryptor';
+import { CreateMerchantUseCase } from './application/use-cases/create-merchant.use-case';
+import { RenewApiKeyUseCase } from './application/use-cases/renew-api-key.use-case';
 import { ReprocessFailuresUseCase } from './application/use-cases/reprocess-failures.use-case';
 import { RequestPasswordLinkUseCase } from './application/use-cases/request-password-link.use-case';
 import { SetPasswordUseCase } from './application/use-cases/set-password.use-case';
@@ -16,8 +20,10 @@ import { createDatabasePool } from './infrastructure/postgres/database';
 import { PgAccountRepository } from './infrastructure/postgres/pg-account.repository';
 import { PgFailureRepository } from './infrastructure/postgres/pg-failure.repository';
 import { PgLedgerRepository } from './infrastructure/postgres/pg-ledger.repository';
+import { PgMerchantRepository } from './infrastructure/postgres/pg-merchant.repository';
 import { PgOrderReader } from './infrastructure/postgres/pg-order.reader';
 import { BcryptPasswordHasher } from './infrastructure/security/bcrypt-password-hasher';
+import { KmsSecretEncryptor, LocalSecretEncryptor } from './infrastructure/security/secret-encryptors';
 import { HttpWorkerClient } from './infrastructure/worker/http-worker-client';
 
 export interface Container {
@@ -27,6 +33,9 @@ export interface Container {
   readonly orders: OrderReader;
   readonly failures: FailureRepository;
   readonly ledger: LedgerRepository;
+  readonly merchants: MerchantRepository;
+  readonly createMerchant: CreateMerchantUseCase;
+  readonly renewApiKey: RenewApiKeyUseCase;
   readonly reprocessFailures: ReprocessFailuresUseCase;
   readonly signIn: SignInUseCase;
   readonly requestPasswordLink: RequestPasswordLinkUseCase;
@@ -40,6 +49,13 @@ function createMailer(env: PanelEnv): BrevoAccountMailer | ConsoleAccountMailer 
     : new ConsoleAccountMailer();
 }
 
+/** The settings already demand the value that each one needs. */
+function createSecretEncryptor(env: PanelEnv): SecretEncryptor {
+  return env.SECRETS_PROVIDER === 'kms'
+    ? new KmsSecretEncryptor({ keyName: env.GCP_KMS_KEY_NAME ?? '' })
+    : new LocalSecretEncryptor(env.LOCAL_ENCRYPTION_KEY ?? '');
+}
+
 function createContainer(): Container {
   const env = loadEnv(process.env);
   const pool = createDatabasePool(env.DATABASE_URL, env.DB_POOL_MAX);
@@ -47,6 +63,8 @@ function createContainer(): Container {
   const hasher = new BcryptPasswordHasher();
   const clock = { now: () => new Date() };
   const failures = new PgFailureRepository(pool);
+  const merchants = new PgMerchantRepository(pool);
+  const encryptor = createSecretEncryptor(env);
   const worker = new HttpWorkerClient({ baseUrl: env.WORKER_BASE_URL, auth: env.WORKER_AUTH });
 
   return {
@@ -56,6 +74,9 @@ function createContainer(): Container {
     orders: new PgOrderReader(pool),
     failures,
     ledger: new PgLedgerRepository(pool),
+    merchants,
+    createMerchant: new CreateMerchantUseCase(merchants, encryptor),
+    renewApiKey: new RenewApiKeyUseCase(merchants, encryptor),
     reprocessFailures: new ReprocessFailuresUseCase(failures, worker),
     signIn: new SignInUseCase(accounts, hasher, clock),
     requestPasswordLink: new RequestPasswordLinkUseCase(

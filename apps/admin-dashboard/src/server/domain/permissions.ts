@@ -10,6 +10,9 @@ export interface Staff {
 }
 
 const PERMISSIONS = {
+  'merchants.view': ['SUPERADMIN', 'STA_OPERATOR'],
+  'merchants.suspend': ['SUPERADMIN', 'STA_OPERATOR'],
+  'merchants.manage': ['SUPERADMIN'],
   'orders.view': ['SUPERADMIN', 'STA_OPERATOR'],
   'billing.view': ['SUPERADMIN', 'STA_OPERATOR'],
   'billing.pay': ['SUPERADMIN', 'STA_OPERATOR'],

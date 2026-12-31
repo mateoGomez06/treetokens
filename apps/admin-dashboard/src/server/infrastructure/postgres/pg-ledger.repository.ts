@@ -13,6 +13,7 @@ import type {
 } from '../../application/ports/ledger.repository';
 import { exceedsDebt, type LedgerKind, type LedgerSide } from '../../domain/ledger';
 import type { UtcRange } from '../../domain/month';
+import { recordChange } from './change-log';
 import { runInTransaction } from './database';
 import { exactTimeSql, onlyRow, takePage } from './rows';
 
@@ -234,22 +235,19 @@ export class PgLedgerRepository implements LedgerRepository {
       const { id, balance } = onlyRow(inserted.rows);
       const balanceCop = Number(balance);
       // The reference and the reason stay in the movement: a person wrote them.
-      await client.query(
-        `INSERT INTO admin_audit_log (user_id, action, entity_type, entity_id, changes)
-         VALUES ($1, $2, 'ledger', $3, $4::jsonb)`,
-        [
-          userId,
-          AUDIT_ACTIONS[kind],
-          id,
-          JSON.stringify({
-            merchant_id: merchantId,
-            direction: side,
-            amount_cop: amountCop,
-            previous_balance_cop: previousCop,
-            resulting_balance_cop: balanceCop,
-          }),
-        ],
-      );
+      await recordChange(client, {
+        userId,
+        action: AUDIT_ACTIONS[kind],
+        entityType: 'ledger',
+        entityId: id,
+        changes: {
+          merchant_id: merchantId,
+          direction: side,
+          amount_cop: amountCop,
+          previous_balance_cop: previousCop,
+          resulting_balance_cop: balanceCop,
+        },
+      });
       return { kind: 'REGISTERED', merchantName: merchant.name, balanceCop };
     });
   }

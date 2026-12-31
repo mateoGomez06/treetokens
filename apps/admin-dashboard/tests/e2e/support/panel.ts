@@ -8,6 +8,7 @@ export const PANEL_PORT = 3101;
 export const PANEL_URL = `http://localhost:${PANEL_PORT}`;
 export const WORKER_PORT = 3104;
 export const WORKER_URL = `http://localhost:${WORKER_PORT}`;
+export const API_PORT = 3105;
 export const DATABASE_SUITE = 'browser';
 
 /** Console of the panel. Simulated emails appear here. */

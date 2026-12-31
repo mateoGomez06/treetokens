@@ -1,10 +1,12 @@
 import * as access from '@/server/actions/access.actions';
 import * as billing from '@/server/actions/billing.actions';
 import * as failures from '@/server/actions/failures.actions';
+import * as merchants from '@/server/actions/merchants.actions';
 import * as orders from '@/server/actions/orders.actions';
 import { getContainer } from '@/server/container';
 import * as billingQueries from '@/server/queries/billing.query';
 import * as failureQueries from '@/server/queries/failures.query';
+import * as merchantQueries from '@/server/queries/merchants.query';
 import * as queries from '@/server/queries/orders.query';
 import * as session from '@/server/session';
 
@@ -68,6 +70,7 @@ describe('What the browser can call', () => {
       PANEL_BASE_URL: 'http://localhost:3001',
       WORKER_BASE_URL: 'http://localhost:1',
       EMAIL_PROVIDER: 'mock',
+      LOCAL_ENCRYPTION_KEY: 'ab'.repeat(32),
     });
   });
 
@@ -98,6 +101,12 @@ describe('What the browser can call', () => {
       ['the accounts', () => billingQueries.loadBilling({})],
       ['a payment', () => billing.registerPayment(formOf({}))],
       ['an adjustment', () => billing.registerAdjustment(formOf({}))],
+      ['the merchants', () => merchantQueries.loadMerchantList({})],
+      ['a merchant', () => merchantQueries.loadMerchant('01900000-0000-7000-8000-000000000000')],
+      ['a new merchant', () => merchants.createMerchant(formOf({}))],
+      ['the change of a merchant', () => merchants.updateMerchant(formOf({}))],
+      ['a suspension', () => merchants.setMerchantStatus(formOf({}))],
+      ['a renewed key', () => merchants.renewApiKey(formOf({}))],
     ])('%s sends the person to the sign-in page', async (_case, call) => {
       await expect(call()).rejects.toThrow('REDIRECT /login');
     });
@@ -595,6 +604,224 @@ describe('What the browser can call', () => {
         message: expect.stringContaining('antes de repetir'),
       });
       expect(JSON.stringify(logged.mock.calls)).not.toContain('BANCO');
+    });
+  });
+
+  describe('merchants, with a session', () => {
+    let merchantId: string;
+
+    const creation = (changes: Readonly<Record<string, string>> = {}): FormData =>
+      formOf({
+        codigo: ' Tienda-Verde ',
+        nombre: ' Tienda Verde S.A.S. ',
+        correo: ' ana@example.com ',
+        tarifa: '1.500',
+        ...changes,
+      });
+
+    const edition = (changes: Readonly<Record<string, string>> = {}): FormData =>
+      formOf({
+        comercio: merchantId,
+        nombre: 'Editable',
+        correo: 'comercio@example.com',
+        tarifa: '700',
+        nombreVisto: 'Editable',
+        correoVisto: 'comercio@example.com',
+        tarifaVista: '500',
+        ...changes,
+      });
+
+    const renewal = (changes: Readonly<Record<string, string>> = {}): FormData =>
+      formOf({ comercio: merchantId, tipo: 'real', llaveVista: '', anterior: '24h', ...changes });
+
+    const suspension = (estadoVisto: string): FormData =>
+      formOf({ comercio: merchantId, estadoVisto });
+
+    beforeEach(async () => {
+      await database.pool.query("DELETE FROM merchant_api_keys WHERE api_key LIKE 'sta_live_e%'");
+      await database.pool.query("DELETE FROM merchants WHERE code IN ('editable')");
+      merchantId = await database.createMerchant('editable', 'Editable');
+      await database.createUser({ email: ADMIN, password: PASSWORD, role: 'SUPERADMIN' });
+      await expect(signInAs(ADMIN)).rejects.toThrow('REDIRECT /');
+    });
+
+    afterEach(() => jest.restoreAllMocks());
+
+    it('creates one and shows its two keys, only this time', async () => {
+      const created = await merchants.createMerchant(creation());
+
+      expect(created).toEqual({
+        kind: 'ISSUED',
+        credentials: [
+          {
+            apiKey: expect.stringMatching(/^sta_live_tiendaverd_/),
+            secret: expect.stringMatching(/^sk_live_/),
+            isTest: false,
+          },
+          {
+            apiKey: expect.stringMatching(/^sta_test_tiendaverd_/),
+            secret: expect.stringMatching(/^sk_test_/),
+            isTest: true,
+          },
+        ],
+      });
+      const list = await merchantQueries.loadMerchantList({});
+      const own = list.merchants.find(({ code }) => code === 'tienda-verde');
+      expect(own).toMatchObject({
+        name: 'Tienda Verde S.A.S.',
+        contactEmail: 'ana@example.com',
+        rateCop: 1500,
+      });
+      const found = await merchantQueries.loadMerchant(own?.id ?? '');
+      expect(found?.merchant.keys).toHaveLength(2);
+      expect(JSON.stringify([list, found])).not.toMatch(/sk_(live|test)_|aes256gcm/);
+      expect(await merchants.createMerchant(creation())).toEqual({
+        kind: 'ERROR',
+        message: 'El código tienda-verde ya es de otro comercio. Elige otro.',
+      });
+    });
+
+    it.each([
+      [{ codigo: 'ab' }, 'El código necesita al menos 3 caracteres.'],
+      [{ codigo: 'a'.repeat(51) }, 'El código es demasiado largo: usa máximo 50 caracteres.'],
+      [{ codigo: 'tienda_ñ' }, /^El código solo puede tener letras sin tilde/],
+      [{ codigo: '-tienda' }, /^El código solo puede tener letras sin tilde/],
+      [{ nombre: ' ' }, 'Escribe el nombre del comercio.'],
+      [{ nombre: 'x'.repeat(256) }, 'El nombre es demasiado largo.'],
+      [{ nombre: 'a\u0000b' }, 'El nombre tiene caracteres que no se pueden guardar.'],
+      [{ correo: 'ana' }, 'Escribe un correo válido.'],
+      [{ tarifa: '0' }, 'Escribe la tarifa en pesos enteros, entre 1 y 1.000.000.'],
+      [{ tarifa: '1.000.001' }, 'Escribe la tarifa en pesos enteros, entre 1 y 1.000.000.'],
+    ])('explains the wrong data %j', async (changes, message) => {
+      const before = await database.count('merchants');
+
+      expect(await merchants.createMerchant(creation(changes))).toEqual({
+        kind: 'ERROR',
+        message: typeof message === 'string' ? message : expect.stringMatching(message),
+      });
+      expect(await database.count('merchants')).toBe(before);
+    });
+
+    it('refuses fields it does not know', async () => {
+      const form = edition({ current_balance_cop: '0' });
+
+      expect(await merchants.updateMerchant(form)).toEqual({
+        kind: 'ERROR',
+        message: 'Revisa los datos.',
+      });
+      expect((await merchantQueries.loadMerchant(merchantId))?.merchant.rateCop).toBe(500);
+    });
+
+    it.each<[Readonly<Record<string, string>>]>([
+      [{ comercio: 'x' }],
+      [{ tarifaVista: 'x' }],
+    ])('changes nothing with %j', async (changes) => {
+      expect(await merchants.updateMerchant(edition(changes))).toEqual({
+        kind: 'ERROR',
+        message: 'Revisa los datos.',
+      });
+    });
+
+    it('changes the data once, and warns when someone else did it first', async () => {
+      expect(await merchants.updateMerchant(edition({ tarifa: '500' }))).toEqual({
+        kind: 'ERROR',
+        message: 'No cambiaste ningún dato.',
+      });
+      expect(await merchants.updateMerchant(edition())).toEqual({
+        kind: 'DONE',
+        message: 'Los datos quedaron guardados.',
+      });
+      expect(await merchants.updateMerchant(edition({ tarifa: '900' }))).toMatchObject({
+        kind: 'ERROR',
+        message: expect.stringMatching(/^Otra persona cambió estos datos/),
+      });
+      expect((await merchantQueries.loadMerchant(merchantId))?.merchant.rateCop).toBe(700);
+    });
+
+    it('renews a key, and warns when someone else did it first', async () => {
+      const first = await merchants.renewApiKey(renewal());
+
+      expect(first).toMatchObject({ kind: 'ISSUED', credentials: [{ isTest: false }] });
+      expect(await merchants.renewApiKey(renewal())).toEqual({
+        kind: 'ERROR',
+        message: 'Otra persona ya renovó esta llave. No se creó otra: revisa la actual.',
+      });
+      const key = (await merchantQueries.loadMerchant(merchantId))?.merchant.keys[0];
+      expect(
+        await merchants.renewApiKey(renewal({ llaveVista: key?.id ?? '', anterior: 'anular' })),
+      ).toMatchObject({ kind: 'ISSUED' });
+      expect((await merchantQueries.loadMerchant(merchantId))?.merchant.keys).toHaveLength(1);
+    });
+
+    it.each([
+      [{ anterior: 'otra' }, 'Elige qué pasa con la llave anterior.'],
+      [{ tipo: 'otro' }, 'Revisa los datos.'],
+      [{ llaveVista: 'x' }, 'Revisa los datos.'],
+      [{ comercio: 'x' }, 'Revisa los datos.'],
+    ])('creates no key with %j', async (changes, message) => {
+      expect(await merchants.renewApiKey(renewal(changes))).toEqual({ kind: 'ERROR', message });
+    });
+
+    it('lets an operator see and suspend, and nothing else', async () => {
+      await expect(signInAs()).rejects.toThrow('REDIRECT /');
+
+      expect((await merchantQueries.loadMerchantList({})).canManage).toBe(false);
+      expect((await merchantQueries.loadMerchant(merchantId))?.canManage).toBe(false);
+      for (const forbidden of [
+        async () => merchants.createMerchant(creation({ codigo: 'del-operador' })),
+        async () => merchants.updateMerchant(edition()),
+        async () => merchants.renewApiKey(renewal()),
+      ]) {
+        await expect(forbidden()).rejects.toThrow('merchants.manage');
+      }
+      expect(await database.count('merchants', "code = 'del-operador'")).toBe(0);
+
+      expect(await merchants.setMerchantStatus(suspension('ACTIVE'))).toEqual({
+        kind: 'DONE',
+        message: 'El comercio quedó suspendido: sus órdenes nuevas se rechazan.',
+      });
+      expect(await merchantQueries.loadMerchantList({ estado: 'suspendidos' })).toMatchObject({
+        view: 'suspendidos',
+        counts: { suspendidos: 1 },
+        merchants: [{ id: merchantId }],
+      });
+      expect((await merchants.setMerchantStatus(suspension('ACTIVE'))).message).toBe(
+        'Otra persona ya cambió el estado de este comercio.',
+      );
+      expect((await merchants.setMerchantStatus(suspension('SUSPENDED'))).message).toBe(
+        'El comercio está activo: ya puede enviar órdenes.',
+      );
+      expect((await merchants.setMerchantStatus(suspension('INACTIVE'))).kind).toBe('ERROR');
+    });
+
+    it('does not find what is not a merchant', async () => {
+      expect(await merchantQueries.loadMerchant('no-es-un-id')).toBeNull();
+      expect(
+        await merchantQueries.loadMerchant('01900000-0000-7000-8000-000000000000'),
+      ).toBeNull();
+    });
+
+    it('explains a failure without writing data or secrets in the logs', async () => {
+      const logged = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+      const { merchants: repository } = getContainer();
+      const offline = new Error('connection refused');
+      jest.spyOn(repository, 'create').mockRejectedValueOnce(offline);
+      jest.spyOn(repository, 'update').mockRejectedValueOnce(offline);
+      jest.spyOn(repository, 'changeStatus').mockRejectedValueOnce(offline);
+      jest.spyOn(repository, 'renewKey').mockRejectedValueOnce(offline);
+
+      const answers = [
+        await merchants.createMerchant(creation({ codigo: 'sin-conexion' })),
+        await merchants.updateMerchant(edition()),
+        await merchants.setMerchantStatus(suspension('ACTIVE')),
+        await merchants.renewApiKey(renewal()),
+      ];
+
+      for (const answer of answers) {
+        expect(answer).toEqual({ kind: 'ERROR', message: expect.stringContaining('conectar') });
+      }
+      expect(logged).toHaveBeenCalledTimes(4);
+      expect(JSON.stringify(logged.mock.calls)).not.toMatch(/sk_|sta_|example\.com/);
     });
   });
 });

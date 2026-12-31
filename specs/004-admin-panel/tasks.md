@@ -123,10 +123,10 @@ Las rutas sin carpeta inicial están dentro de `apps/admin-dashboard/`.
 
 **Independent Test**: Crear un comercio y enviar una orden con su llave nueva.
 
-- [ ] T042 [US5] Crear las llaves y su cifrado, local y KMS, en `src/server/infrastructure/security/`
-- [ ] T043 [US5] Crear altas, cambios y suspensión, con su registro de cambios, en `src/server/`
-- [ ] T044 [US5] Conectar `src/app/(panel)/comercios/` y borrar su prototipo
-- [ ] T045 [US5] Probar una llave nueva contra la API de Ingesta en `tests/integration/` y `tests/e2e/`
+- [X] T042 [US5] Crear las llaves y su cifrado, local y KMS, en `src/server/infrastructure/security/`
+- [X] T043 [US5] Crear altas, cambios y suspensión, con su registro de cambios, en `src/server/`
+- [X] T044 [US5] Conectar `src/app/(panel)/comercios/` y borrar su prototipo
+- [X] T045 [US5] Probar una llave nueva contra la API de Ingesta en `tests/integration/` y `tests/e2e/`
 
 ---
 

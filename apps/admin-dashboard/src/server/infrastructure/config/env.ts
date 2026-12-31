@@ -6,6 +6,10 @@ const optionalText = z
   .optional()
   .transform((value) => (value === undefined || value.length === 0 ? undefined : value));
 
+const LOCAL_KEY_FORMAT = /^[0-9a-f]{64}$/i;
+const KMS_KEY_FORMAT =
+  /^projects\/[\w-]+\/locations\/[\w-]+\/keyRings\/[\w-]+\/cryptoKeys\/[\w-]+$/;
+
 function isLocalAddress(url: string): boolean {
   return ['localhost', '127.0.0.1'].includes(new URL(url).hostname);
 }
@@ -31,6 +35,11 @@ const EnvSchema = z
     BREVO_API_KEY: optionalText,
     EMAIL_SENDER_ADDRESS: optionalText,
     EMAIL_SENDER_NAME: z.string().trim().min(1).default('Saving The Amazon'),
+    SECRETS_PROVIDER: z.enum(['local', 'kms']).default('local'),
+    LOCAL_ENCRYPTION_KEY: optionalText,
+    GCP_KMS_KEY_NAME: optionalText,
+    /** Cloud Run sets it on its own. */
+    K_SERVICE: optionalText,
   })
   .superRefine((env, ctx) => {
     const isLocal = isLocalAddress(env.PANEL_BASE_URL);
@@ -68,6 +77,27 @@ const EnvSchema = z
         code: 'custom',
         path: ['WORKER_BASE_URL'],
         message: 'debe usar https fuera del equipo local',
+      });
+    }
+    // A secret encrypted with a key kept in a file is not protected outside this computer.
+    const isInCloud = !isLocal || env.K_SERVICE !== undefined;
+    if (isInCloud !== (env.SECRETS_PROVIDER === 'kms')) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['SECRETS_PROVIDER'],
+        message: "debe ser 'local' en el equipo local y 'kms' en la nube",
+      });
+    } else if (!isInCloud && !LOCAL_KEY_FORMAT.test(env.LOCAL_ENCRYPTION_KEY ?? '')) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['LOCAL_ENCRYPTION_KEY'],
+        message: 'es obligatoria: 64 caracteres hexadecimales, los mismos de la API de Ingesta',
+      });
+    } else if (isInCloud && !KMS_KEY_FORMAT.test(env.GCP_KMS_KEY_NAME ?? '')) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['GCP_KMS_KEY_NAME'],
+        message: 'es obligatoria: projects/…/locations/…/keyRings/…/cryptoKeys/…',
       });
     }
     if (env.EMAIL_PROVIDER === 'brevo') {

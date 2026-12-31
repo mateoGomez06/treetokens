@@ -22,8 +22,6 @@ import type { BillingPeriod } from '@/lib/types';
 import { BrandLogo } from './BrandLogo';
 import { CertificatePreviewModal } from './CertificatePreviewModal';
 import { InviteUserModal } from './InviteUserModal';
-import { NewMerchantModal } from './NewMerchantModal';
-import { SecretRevealModal } from './SecretRevealModal';
 import { SpotlightModal } from './SpotlightModal';
 
 const PERIOD_OPTIONS: readonly BillingPeriod[] = [
@@ -347,10 +345,8 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
       {/* Global Overlays */}
       <SpotlightModal />
-      <NewMerchantModal />
       <InviteUserModal />
       <CertificatePreviewModal />
-      <SecretRevealModal />
 
       {/* Apple-style Floating Toast Stack */}
       {toasts.length > 0 && (

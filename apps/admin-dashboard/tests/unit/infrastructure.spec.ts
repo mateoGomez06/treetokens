@@ -10,6 +10,7 @@ const LOCAL_ENV = {
   DATABASE_URL: 'postgresql://user:secreto@localhost:5433/db',
   PANEL_BASE_URL: 'http://localhost:3001',
   WORKER_BASE_URL: 'http://localhost:8081',
+  LOCAL_ENCRYPTION_KEY: 'ab'.repeat(32),
 };
 
 const CLOUD_ENV = {
@@ -20,6 +21,8 @@ const CLOUD_ENV = {
   EMAIL_PROVIDER: 'brevo',
   BREVO_API_KEY: 'clave',
   EMAIL_SENDER_ADDRESS: 'panel@example.com',
+  SECRETS_PROVIDER: 'kms',
+  GCP_KMS_KEY_NAME: 'projects/p/locations/l/keyRings/r/cryptoKeys/k',
 };
 
 describe('configuration', () => {
@@ -51,12 +54,30 @@ describe('configuration', () => {
       /WORKER_BASE_URL: debe usar https/,
     ],
     ['Brevo without a key', { ...CLOUD_ENV, BREVO_API_KEY: ' ' }, /BREVO_API_KEY/],
+    ['no key to encrypt', { ...LOCAL_ENV, LOCAL_ENCRYPTION_KEY: '' }, /LOCAL_ENCRYPTION_KEY/],
+    ['a short key', { ...LOCAL_ENV, LOCAL_ENCRYPTION_KEY: 'abcd' }, /LOCAL_ENCRYPTION_KEY/],
+    [
+      'secrets encrypted with a file in the cloud',
+      { ...CLOUD_ENV, SECRETS_PROVIDER: 'local' },
+      /SECRETS_PROVIDER/,
+    ],
+    [
+      'a local address inside Google Cloud',
+      { ...LOCAL_ENV, K_SERVICE: 'panel' },
+      /SECRETS_PROVIDER/,
+    ],
+    ['KMS on this computer', { ...LOCAL_ENV, SECRETS_PROVIDER: 'kms' }, /SECRETS_PROVIDER/],
+    ['a wrong KMS key', { ...CLOUD_ENV, GCP_KMS_KEY_NAME: 'mi-llave' }, /GCP_KMS_KEY_NAME/],
   ])('refuses %s', (_case, env, message) => {
     expect(() => loadEnv(env)).toThrow(message);
   });
 
   it('never repeats a value in the error, because it could be a secret', () => {
-    expect(() => loadEnv({ ...LOCAL_ENV, APP_STAGE: 'x', DB_POOL_MAX: 'secreto' })).toThrow(
+    const env = { ...LOCAL_ENV, APP_STAGE: 'x', DB_POOL_MAX: 'secreto' };
+    expect(() => loadEnv(env)).toThrow(
+      expect.objectContaining({ message: expect.not.stringContaining('secreto') }),
+    );
+    expect(() => loadEnv({ ...LOCAL_ENV, LOCAL_ENCRYPTION_KEY: 'secreto' })).toThrow(
       expect.objectContaining({ message: expect.not.stringContaining('secreto') }),
     );
   });

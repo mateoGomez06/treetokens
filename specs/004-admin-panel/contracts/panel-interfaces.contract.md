@@ -54,10 +54,10 @@ Todas comprueban sesión y permiso, validan con Zod (`strictObject`) y guardan e
 | `closeDlqEvent` | evento, motivo (10 a 500 caracteres) | Ambos | `ALREADY_RESOLVED` | `dlq.closed` |
 | `registerPayment` | comercio, valor, referencia | Ambos | `DUPLICATE_REFERENCE` (incluye el pago existente), `EXCEEDS_DEBT` | `ledger.payment` |
 | `registerAdjustment` | comercio, valor, sentido, motivo, referencia del formulario | `SUPERADMIN` | `DUPLICATE_REFERENCE`, `EXCEEDS_DEBT` | `ledger.adjustment` |
-| `setMerchantStatus` | comercio, estado visto, estado nuevo | Ambos | `STALE_DATA` | `merchant.status` |
+| `setMerchantStatus` | comercio, estado visto | Ambos | `STALE_DATA` | `merchant.status` |
 | `createMerchant` | código, nombre, correo, tarifa | `SUPERADMIN` | `CODE_TAKEN` | `merchant.created` |
 | `updateMerchant` | comercio, valores vistos y nuevos | `SUPERADMIN` | `STALE_DATA` | `merchant.updated` |
-| `renewApiKey` | comercio, tipo, anular de inmediato | `SUPERADMIN` | — | `api_key.renewed` |
+| `renewApiKey` | comercio, tipo, llave vista, anular de inmediato | `SUPERADMIN` | `STALE_DATA` | `api_key.renewed` |
 | `selectProject` | proyecto visto, proyecto nuevo | `SUPERADMIN` | `STALE_DATA` | `project.selected` |
 | `createUser` | correo, rol de STA | `SUPERADMIN` | `EMAIL_TAKEN` | `user.created` |
 | `updateUser` | usuario, rol, estado | `SUPERADMIN` | `LAST_SUPERADMIN`, `STALE_DATA` | `user.updated` |
@@ -69,7 +69,10 @@ Todas comprueban sesión y permiso, validan con Zod (`strictObject`) y guardan e
 - `searchOrders` busca en todos los meses, en órdenes reales y de prueba. Muestra las 50 más recientes.
 - `reprocessPending` atiende hasta 50 eventos por clic, uno tras otro, y se detiene si el worker deja de responder. Responde cuántos volvieron al proceso, cuántos esperan revisión de la compra, cuántos fallaron y cuántos siguen pendientes.
 - `closeDlqEvent` deja la orden como estaba. El motivo queda en `dlq_events.resolution_note`; el registro de cambios solo guarda el identificador de la orden, porque el motivo lo escribe una persona y podría nombrar a un comprador.
+- `createMerchant` crea el comercio activo, con una llave real y una de prueba. El código lleva de 3 a 50 letras minúsculas sin tilde, números o guiones, y no cambia después. La tarifa va de 1 a 1.000.000 de pesos enteros.
 - `createMerchant` y `renewApiKey` devuelven el secreto una sola vez. La respuesta no se guarda en caché ni en registros.
+- `renewApiKey` crea la llave nueva y deja la anterior 24 horas más, o la anula en ese momento si la persona lo elige. Si otra persona ya la renovó, responde `STALE_DATA` y no crea otra. También sirve para crear la primera llave de un comercio que no tiene.
+- `setMerchantStatus` pasa de activo a suspendido y al revés. Un comercio inactivo se muestra, pero su estado no se cambia desde el panel.
 - `updateUser`: cualquier cambio de rol o estado cierra las sesiones de esa cuenta.
 - Un pago o ajuste que baja la deuda por debajo de cero exige una confirmación adicional en el formulario. El servidor lo comprueba con el saldo del momento: si cambió y falta esa confirmación, responde `EXCEEDS_DEBT` y no registra nada.
 - El registro de cambios de un pago o ajuste guarda comercio, sentido, valor y saldo antes y después. La referencia y el motivo quedan solo en el movimiento, porque los escribe una persona.
@@ -166,4 +169,4 @@ Si el panel no recibe respuesta en 15 segundos, vuelve a leer el evento antes de
 | `LOCAL_ENCRYPTION_KEY` | Con `local` | La misma de la API de Ingesta |
 | `GCP_KMS_KEY_NAME` | Con `kms` | Nombre de la llave |
 
-Las variables de cifrado se piden desde la entrega que las usa (4). El panel no arranca si falta algo o si se mezclan valores locales y de la nube. Ninguna variable usa el prefijo `NEXT_PUBLIC_`, que las enviaría al navegador.
+`SECRETS_PROVIDER` debe ser `local` en el equipo y `kms` en la nube. El panel no arranca si falta algo o si se mezclan valores locales y de la nube. Ninguna variable usa el prefijo `NEXT_PUBLIC_`, que las enviaría al navegador.

@@ -319,11 +319,11 @@ cd apps/admin-dashboard
 cp .env.example .env.local  # Correos simulados: el enlace de contraseña aparece en la consola
 npm install
 npm run dev           # Abre el panel en http://localhost:3001
-npm run test:coverage # 247 pruebas; las de integración usan PostgreSQL 18
-npm run test:e2e      # 38 pruebas en Chrome, con el worker real y simuladores
+npm run test:coverage # 320 pruebas; las de integración usan PostgreSQL 18
+npm run test:e2e      # 46 pruebas en Chrome, con la API y el worker reales y simuladores
 ```
 
-El botón Reintentar necesita el worker encendido (paso 3). Usa la misma base de datos (puerto `5433`), con `database/ddl.sql` ejecutado otra vez. La cuenta inicial está en la sección 6 de [`database/README.md`](database/README.md).
+Antes de abrirlo, crea la llave que cifra los secretos de los comercios (paso 6 del [quickstart de la spec 004](specs/004-admin-panel/quickstart.md)). El botón Reintentar necesita el worker encendido (paso 3). Usa la misma base de datos (puerto `5433`), con `database/ddl.sql` ejecutado otra vez. La cuenta inicial está en la sección 6 de [`database/README.md`](database/README.md).
 
 ---
 
@@ -334,4 +334,4 @@ El botón Reintentar necesita el worker encendido (paso 3). Usa la misma base de
 | **Spec 001 — Base de Datos PostgreSQL 18** (`database/`) | ✅ Completo y endurecido | 12/12 pruebas SQL en `verify.sql` aprobadas |
 | **Spec 002 — Ingestion API Gateway** (`services/ingestion-api/`) | ✅ Completo y verificado E2E | 56/56 tests Jest (98.8% líneas / 93.78% ramas) + 8/8 E2E |
 | **Spec 003 — Async Worker** (`services/async-worker/`) | 🟡 Completo con simuladores; falta la compra real de ensayo | 228/228 tests Jest (98.9% líneas / 92.8% ramas) + 11/11 escenarios. ClimateTrade responde `500` a las compras en preproducción |
-| **Spec 004 — Panel de STA** (`apps/admin-dashboard/`) | 🟡 Entregas 1 a 3 de 4: acceso, resumen, órdenes, contingencia y facturación con datos reales | 247/247 tests Jest (99.7% líneas / 94.2% ramas) + 38/38 en Chrome. Con 100.000 órdenes, ninguna pantalla pasó de 0,7 s |
+| **Spec 004 — Panel de STA** (`apps/admin-dashboard/`) | 🟡 Falta usuarios y proyecto. Listo con datos reales: acceso, resumen, órdenes, contingencia, facturación y comercios con sus llaves | 320/320 tests Jest (99.8% líneas / 93.4% ramas) + 46/46 en Chrome. Con 100.000 órdenes, ninguna pantalla ni descarga pasó de 0,9 s |

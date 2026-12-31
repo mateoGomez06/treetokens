@@ -1,6 +1,6 @@
 'use client';
 
-import { AlertTriangle, LayoutDashboard, LogOut, ReceiptText, Trees } from 'lucide-react';
+import { AlertTriangle, LayoutDashboard, LogOut, ReceiptText, Store, Trees } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 
@@ -13,6 +13,7 @@ import { BrandLogo } from './BrandLogo';
 /** Only the connected screens. The rest join the menu when they show real data. */
 const NAV_ITEMS = [
   { href: '/', label: 'Resumen', icon: LayoutDashboard },
+  { href: '/comercios', label: 'Comercios', icon: Store },
   { href: '/compensaciones', label: 'Compensaciones', icon: Trees },
   { href: '/facturacion', label: 'Facturación', icon: ReceiptText },
   { href: '/contingencia', label: 'Contingencia', icon: AlertTriangle },

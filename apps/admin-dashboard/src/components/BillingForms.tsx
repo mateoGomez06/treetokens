@@ -1,7 +1,6 @@
 'use client';
 
-import { unstable_rethrow } from 'next/navigation';
-import { type FormEvent, useState, useTransition } from 'react';
+import { type FormEvent, useState } from 'react';
 
 import { formatBalance, formatCop } from '@/lib/format';
 import {
@@ -18,12 +17,10 @@ import {
 } from '@/server/domain/ledger';
 
 import { DetailRow } from './DetailCard';
-import { FormError, FormNotice, SubmitButton, TextField } from './FormControls';
+import { FormError, FormNotice, SecondaryButton, SubmitButton, TextField } from './FormControls';
+import { useServerAction } from './use-server-action';
 
 const CARD = 'rounded-[20px] border border-slate-200/70 bg-surface p-5 shadow-card';
-
-const SECONDARY_BUTTON =
-  'h-11 rounded-full border border-slate-300 bg-white px-5 text-sm font-semibold transition-colors hover:bg-surface-hover disabled:opacity-60';
 
 const FIELD =
   'w-full rounded-xl border border-slate-300 bg-canvas px-3.5 text-sm focus:border-forest focus:bg-white focus:outline-none focus:ring-2 focus:ring-mint-soft';
@@ -69,7 +66,17 @@ export function BillingForms({ accounts, initialMerchantId, canAdjust }: Billing
   const [draft, setDraft] = useState<Draft | null>(null);
   const [isConfirming, setIsConfirming] = useState(false);
   const [result, setResult] = useState<BillingActionState | null>(null);
-  const [pending, startTransition] = useTransition();
+  const { pending, send } = useServerAction({
+    action: draft?.kind === 'ADJUSTMENT' ? registerAdjustment : registerPayment,
+    noAnswer: NO_ANSWER,
+    onAnswer: (answer) => {
+      setResult(answer);
+      setIsConfirming(false);
+      if (answer.kind === 'DONE') {
+        setDraft(null);
+      }
+    },
+  });
 
   function open(kind: Draft['kind']): void {
     setResult(null);
@@ -88,25 +95,6 @@ export function BillingForms({ accounts, initialMerchantId, canAdjust }: Billing
     const isValid = parsePesos(draft?.amount ?? '') !== null;
     setResult(isValid ? null : { kind: 'ERROR', message: AMOUNT_ERROR });
     setIsConfirming(isValid);
-  }
-
-  function send(form: FormData): void {
-    const register = draft?.kind === 'ADJUSTMENT' ? registerAdjustment : registerPayment;
-    startTransition(async () => {
-      let answer: BillingActionState;
-      try {
-        answer = await register(form);
-      } catch (error: unknown) {
-        // When the session ended, Next.js uses this error to open the sign-in page.
-        unstable_rethrow(error);
-        answer = NO_ANSWER;
-      }
-      setResult(answer);
-      setIsConfirming(false);
-      if (answer.kind === 'DONE') {
-        setDraft(null);
-      }
-    });
   }
 
   const account = accounts.find(({ merchantId }) => merchantId === draft?.merchantId);
@@ -279,9 +267,7 @@ function DraftForm({ draft, accounts, onChange, onReview, onCancel }: DraftFormP
         <div className="w-44">
           <SubmitButton pending={false}>Continuar</SubmitButton>
         </div>
-        <button className={SECONDARY_BUTTON} onClick={onCancel} type="button">
-          Cancelar
-        </button>
+        <SecondaryButton onClick={onCancel}>Cancelar</SecondaryButton>
       </div>
     </form>
   );
@@ -365,9 +351,9 @@ function Confirmation({ draft, account, pending, onSend, onBack }: ConfirmationP
             {pending ? 'Registrando…' : isPayment ? 'Confirmar pago' : 'Confirmar ajuste'}
           </SubmitButton>
         </div>
-        <button className={SECONDARY_BUTTON} disabled={pending} onClick={onBack} type="button">
+        <SecondaryButton disabled={pending} onClick={onBack}>
           Volver a editar
-        </button>
+        </SecondaryButton>
       </div>
     </form>
   );

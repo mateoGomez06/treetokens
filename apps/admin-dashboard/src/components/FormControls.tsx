@@ -47,6 +47,27 @@ export function SubmitButton({
   );
 }
 
+export function SecondaryButton({
+  children,
+  disabled = false,
+  onClick,
+}: {
+  readonly children: ReactNode;
+  readonly disabled?: boolean;
+  readonly onClick: () => void;
+}) {
+  return (
+    <button
+      className="h-11 rounded-full border border-slate-300 bg-white px-5 text-sm font-semibold transition-colors hover:bg-surface-hover disabled:opacity-60"
+      disabled={disabled}
+      onClick={onClick}
+      type="button"
+    >
+      {children}
+    </button>
+  );
+}
+
 export function FormError({ children }: { readonly children: ReactNode }) {
   return (
     <p className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-sm text-danger-ink" role="alert">

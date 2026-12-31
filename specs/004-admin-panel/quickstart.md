@@ -4,7 +4,7 @@
 
 Guía para comprobar que el panel funciona de punta a punta. Los comandos son para PowerShell, desde la raíz del repositorio.
 
-Hoy están listas las **entregas 1 a 3** ([tasks.md](tasks.md)): recorridos 1 a 8. Los demás se activan con las entregas siguientes.
+Hoy están listas las **entregas 1 a 3** y los comercios de la 4 ([tasks.md](tasks.md)): recorridos 1 a 10. Los demás se activan con usuarios y proyecto.
 
 ---
 
@@ -15,6 +15,13 @@ Hoy están listas las **entregas 1 a 3** ([tasks.md](tasks.md)): recorridos 1 a 
 3. Volver a ejecutar `database/ddl.sql` si la base ya existía: agrega las tablas del panel sin borrar datos.
 4. Dejar el worker encendido: el botón Reintentar lo necesita. Las pruebas del navegador encienden el suyo, así que basta con haber ejecutado `npm install` en `services/async-worker`.
 5. Copiar `apps/admin-dashboard/.env.example` a `apps/admin-dashboard/.env.local`.
+6. Crear la llave de cifrado y poner **la misma** en `LOCAL_ENCRYPTION_KEY` de `apps/admin-dashboard/.env.local` y de `services/ingestion-api/.env`. Sin ella el panel no arranca:
+
+   ```powershell
+   node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+   ```
+
+7. Para los recorridos 4, 9 y 10, la `DATABASE_URL` de la API debe ser la misma del panel (puerto 5433). Con otra base, la API responde `401` a las llaves creadas aquí.
 
 ## 2. Encender
 
